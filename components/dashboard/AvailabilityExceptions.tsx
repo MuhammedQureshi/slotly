@@ -86,7 +86,7 @@ export default function AvailabilityExceptions({ pageId, timezone, initialCutoff
         <CardTitle className="flex items-center gap-2"><Clock3 aria-hidden="true" className="size-4" /> Customer change cutoff</CardTitle>
         <CardDescription>Customers can cancel or reschedule online until this many hours before their appointment. You can still manage it yourself.</CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:p-6">
+      <CardContent className="flex flex-col items-stretch gap-4 p-5 sm:flex-row sm:items-end sm:justify-start sm:p-6">
         <div className="w-full max-w-sm space-y-2">
           <Label htmlFor="change-cutoff">Hours before appointment</Label>
           <Select value={cutoff} onValueChange={(value) => setCutoff(value ?? '12')}>
