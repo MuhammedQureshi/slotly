@@ -4,9 +4,27 @@ import { auth, currentUser } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { supabaseAdmin } from '@/lib/supabase'
 import { generateSlug } from '@/lib/utils'
+import { z } from 'zod'
 
-const businessTypes = new Set(['barber', 'tutor', 'cleaner', 'trainer', 'nail', 'other'])
 const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/
+const pageInputSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  type: z.enum(['barber', 'tutor', 'cleaner', 'trainer', 'nail', 'other']),
+  phone: z.string().trim().max(40),
+})
+const serviceInputSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  duration: z.number().int().min(5).max(480),
+  price: z.string().regex(/^\d{1,5}(\.\d{1,2})?$/),
+}).refine((value) => Number(value.price) <= 10000)
+const hoursInputSchema = z.array(z.object({
+  day_of_week: z.number().int().min(0).max(6),
+  is_active: z.boolean(),
+  start_time: z.string().regex(timePattern),
+  end_time: z.string().regex(timePattern),
+})).length(7).refine((days) => new Set(days.map((day) => day.day_of_week)).size === 7)
+  .refine((days) => days.some((day) => day.is_active))
+  .refine((days) => days.every((day) => !day.is_active || day.start_time < day.end_time))
 
 async function owner() {
   const { userId } = await auth()
@@ -44,19 +62,18 @@ async function ownedPage() {
 }
 
 export async function createOnboardingPage(input: { name: string; type: string; phone: string }) {
+  const parsed = pageInputSchema.safeParse(input)
+  if (!parsed.success) return { error: 'Enter a business name, type, and valid phone number.' }
   const account = await ownedPage()
   if (!account) return { error: 'Your account is still syncing. Please try again.' }
   if (account.page) return { slug: account.page.slug, pageId: account.page.id }
-  const name = input.name.trim()
-  if (!name || name.length > 100 || !businessTypes.has(input.type) || input.phone.length > 40) {
-    return { error: 'Enter a business name, type, and valid phone number.' }
-  }
+  const { name, type, phone } = parsed.data
   const base = generateSlug(name) || 'booking-page'
   for (let index = 0; index < 20; index++) {
     const slug = index ? `${base}-${index + 1}` : base
     const { data, error } = await supabaseAdmin.from('booking_pages').insert({
-      user_id: account.user.id, slug, business_name: name, business_type: input.type,
-      phone: input.phone.trim() || null, timezone: 'Europe/London', is_active: true, is_published: true,
+      user_id: account.user.id, slug, business_name: name, business_type: type,
+      phone: phone || null, timezone: 'Europe/London', is_active: true, is_published: true,
     }).select('id, slug').single()
     if (data) {
       const { error: seedError } = await supabaseAdmin.rpc('seed_default_availability', { p_booking_page_id: data.id })
@@ -69,30 +86,25 @@ export async function createOnboardingPage(input: { name: string; type: string; 
 }
 
 export async function addOnboardingService(input: { name: string; duration: number; price: string }) {
+  const parsed = serviceInputSchema.safeParse(input)
+  if (!parsed.success) return { error: 'Enter a service name, duration, and valid price.' }
   const account = await ownedPage()
   if (!account?.page) return { error: 'Create your booking page first.' }
-  const name = input.name.trim()
-  const price = Number(input.price)
-  if (!name || name.length > 100 || !Number.isInteger(input.duration) || input.duration < 5 || input.duration > 480 ||
-    !Number.isFinite(price) || price < 0 || price > 10000 || !/^\d+(\.\d{1,2})?$/.test(input.price)) {
-    return { error: 'Enter a service name, duration, and valid price.' }
-  }
+  const { name, duration, price } = parsed.data
   const { data, error } = await supabaseAdmin.from('services').insert({
-    booking_page_id: account.page.id, name, duration_minutes: input.duration,
-    price_pence: Math.round(price * 100),
+    booking_page_id: account.page.id, name, duration_minutes: duration,
+    price_pence: Math.round(Number(price) * 100),
   }).select('id, name').single()
   if (error) return { error: 'Could not save that service.' }
   return { service: data }
 }
 
 export async function saveOnboardingHours(days: Array<{ day_of_week: number; is_active: boolean; start_time: string; end_time: string }>) {
+  const parsed = hoursInputSchema.safeParse(days)
+  if (!parsed.success) return { error: 'Set valid hours for at least one day.' }
   const account = await ownedPage()
   if (!account?.page) return { error: 'Create your booking page first.' }
-  if (days.length !== 7 || new Set(days.map((day) => day.day_of_week)).size !== 7 ||
-    days.some((day) => day.day_of_week < 0 || day.day_of_week > 6 || !timePattern.test(day.start_time) ||
-      !timePattern.test(day.end_time) || (day.is_active && day.start_time >= day.end_time)) ||
-    !days.some((day) => day.is_active)) return { error: 'Set valid hours for at least one day.' }
-  const { error } = await supabaseAdmin.from('availability_rules').upsert(days.map((day) => ({
+  const { error } = await supabaseAdmin.from('availability_rules').upsert(parsed.data.map((day) => ({
     booking_page_id: account.page!.id, ...day,
   })), { onConflict: 'booking_page_id,day_of_week' })
   if (error) return { error: 'Could not save your hours.' }

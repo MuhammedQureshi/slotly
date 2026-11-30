@@ -15,7 +15,7 @@ const manualSchema = z.object({
   request_key: z.string().uuid(),
   service_id: z.string().uuid(),
   customer_name: z.string().trim().min(1).max(120),
-  customer_email: z.string().email(),
+  customer_email: z.string().trim().email().max(254),
   starts_at: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/),
 })
 
@@ -73,7 +73,7 @@ export async function createManualBooking(formData: FormData) {
 export async function savePrivateNotes(bookingId: string, notes: string) {
   const { userId } = await auth()
   if (!userId) return { error: 'Please sign in.' }
-  if (!z.string().uuid().safeParse(bookingId).success || notes.length > 2000) {
+  if (!z.string().uuid().safeParse(bookingId).success || typeof notes !== 'string' || notes.length > 2000) {
     return { error: 'Notes must be under 2,000 characters.' }
   }
   const { data: user } = await supabaseAdmin.from('users').select('id, plan')

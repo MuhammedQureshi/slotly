@@ -3,6 +3,7 @@ import type Stripe from 'stripe'
 import { supabaseAdmin } from '@/lib/supabase'
 import { getStripe } from '@/lib/stripe'
 import { chooseProSubscription, currentProPriceId, recognizedProPriceIds } from '@/lib/subscription-entitlements'
+import { readRequestText, RequestBodyTooLargeError } from '@/lib/request-body'
 
 export const runtime = 'nodejs'
 
@@ -43,7 +44,14 @@ export async function POST(request: Request) {
     return new Response('Missing Stripe webhook configuration', { status: 400 })
   }
 
-  const payload = await request.text()
+  let payload: string
+  try {
+    payload = await readRequestText(request, 1024 * 1024)
+  } catch (error) {
+    return new Response(error instanceof RequestBodyTooLargeError ? 'Payload too large' : 'Invalid payload', {
+      status: error instanceof RequestBodyTooLargeError ? 413 : 400,
+    })
+  }
   let event: Stripe.Event
 
   try {

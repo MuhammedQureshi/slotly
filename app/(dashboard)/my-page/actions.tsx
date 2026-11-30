@@ -128,11 +128,20 @@ export async function saveBookingPage(formData: FormData) {
     }
   }
 
-  const businessName = formData.get('business_name') as string
-  const businessType = formData.get('business_type') as string
-  const phone        = formData.get('phone') as string
-  const description  = formData.get('description') as string
-  const timezone     = formData.get('timezone') as string
+  const details = z.object({
+    business_name: z.string().trim().min(1).max(100),
+    business_type: z.enum(['barber', 'tutor', 'cleaner', 'trainer', 'nail', 'other']),
+    phone: z.string().trim().max(30),
+    description: z.string().trim().max(500),
+    timezone: z.string().trim().min(1).max(100),
+  }).safeParse(Object.fromEntries(formData))
+  if (!details.success) return { error: 'Check your business details and try again.' }
+  const { business_name: businessName, business_type: businessType, phone, description, timezone } = details.data
+  try {
+    new Intl.DateTimeFormat('en-GB', { timeZone: timezone })
+  } catch {
+    return { error: 'Choose a valid time zone.' }
+  }
 
   // 3. Generate a unique slug
   let slug = generateSlug(businessName)
@@ -342,19 +351,27 @@ export async function saveShopDetails(pageId: string, formData: FormData) {
 }
 
 export async function saveBlockedDateRange(pageId: string, startDate: string, endDate: string, reason: string) {
-  const page = await getOwnedAvailabilityPage(pageId)
+  const input = z.object({
+    pageId: z.string().uuid(),
+    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    reason: z.string().max(200),
+  }).safeParse({ pageId, startDate, endDate, reason })
+  if (!input.success) return { error: 'Choose a valid date range and a reason under 200 characters.' }
+  const { pageId: ownedPageId, startDate: safeStartDate, endDate: safeEndDate, reason: safeReason } = input.data
+  const page = await getOwnedAvailabilityPage(ownedPageId)
   if (!page) return { error: 'Booking page not found.' }
-  if (!isCalendarDate(startDate) || !isCalendarDate(endDate) || startDate > endDate || reason.length > 200) {
+  if (!isCalendarDate(safeStartDate) || !isCalendarDate(safeEndDate) || safeStartDate > safeEndDate) {
     return { error: 'Choose a valid date range and a reason under 200 characters.' }
   }
-  const start = new Date(`${startDate}T12:00:00Z`)
-  const end = new Date(`${endDate}T12:00:00Z`)
+  const start = new Date(`${safeStartDate}T12:00:00Z`)
+  const end = new Date(`${safeEndDate}T12:00:00Z`)
   const dayCount = Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1
   if (dayCount > 90) return { error: 'Block up to 90 days at a time.' }
   const rows = Array.from({ length: dayCount }, (_, offset) => {
     const date = new Date(start)
     date.setUTCDate(date.getUTCDate() + offset)
-    return { booking_page_id: page.id, blocked_date: date.toISOString().slice(0, 10), reason: reason.trim() || null }
+    return { booking_page_id: page.id, blocked_date: date.toISOString().slice(0, 10), reason: safeReason.trim() || null }
   })
   const { error } = await supabaseAdmin.from('blocked_dates')
     .upsert(rows, { onConflict: 'booking_page_id,blocked_date' })
@@ -365,7 +382,7 @@ export async function saveBlockedDateRange(pageId: string, startDate: string, en
   const { count } = await supabaseAdmin.from('bookings')
     .select('id', { count: 'exact', head: true }).eq('booking_page_id', page.id)
     .eq('status', 'confirmed')
-    .gte('starts_at', fromZonedTime(`${startDate}T00:00:00`, timezone).toISOString())
+    .gte('starts_at', fromZonedTime(`${safeStartDate}T00:00:00`, timezone).toISOString())
     .lt('starts_at', fromZonedTime(`${afterEnd.toISOString().slice(0, 10)}T00:00:00`, timezone).toISOString())
   revalidateAvailability(page.slug)
   return { success: true, conflicts: count ?? 0 }
@@ -397,6 +414,7 @@ const overrideSchema = z.object({
 })
 
 export async function saveAvailabilityOverride(pageId: string, input: z.infer<typeof overrideSchema>) {
+  if (!z.string().uuid().safeParse(pageId).success) return { error: 'Booking page not found.' }
   const page = await getOwnedAvailabilityPage(pageId)
   if (!page) return { error: 'Booking page not found.' }
   const parsed = overrideSchema.safeParse(input)

@@ -2,6 +2,7 @@ import { after, NextRequest, NextResponse } from 'next/server'
 import { formatInTimeZone } from 'date-fns-tz'
 import { z } from 'zod'
 import { createHash } from 'node:crypto'
+import { isIP } from 'node:net'
 
 import { sendBookingNotifications } from '@/lib/booking-notifications'
 import {
@@ -11,6 +12,7 @@ import {
 } from '@/lib/plans'
 import { supabaseAdmin } from '@/lib/supabase'
 import { getAvailableSlots } from '@/lib/slots'
+import { readRequestText, RequestBodyTooLargeError } from '@/lib/request-body'
 
 
 const bookingSchema = z.object({
@@ -26,7 +28,19 @@ const bookingSchema = z.object({
 })
 
 export async function POST(request: NextRequest) {
-  const body = await request.json().catch(() => null)
+  if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
+    return NextResponse.json({ error: 'Content-Type must be application/json.' }, { status: 415 })
+  }
+
+  let body: unknown
+  try {
+    body = JSON.parse(await readRequestText(request, 16 * 1024))
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return NextResponse.json({ error: 'Request body is too large.' }, { status: 413 })
+    }
+    return NextResponse.json({ error: 'Invalid JSON request.' }, { status: 400 })
+  }
   const result = bookingSchema.safeParse(body)
 
   if (!result.success) {
@@ -96,17 +110,23 @@ export async function POST(request: NextRequest) {
   }
 
   if (!existingRequest) {
-    const ip = request.headers.get('x-vercel-forwarded-for') ||
-      request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip')
-    if (ip) {
-      const fingerprint = createHash('sha256')
-        .update(`${data.booking_page_id}:${ip.split(',')[0].trim()}`).digest('hex')
-      const { data: allowed, error: rateError } = await supabaseAdmin.rpc('consume_booking_attempt', {
-        p_fingerprint: fingerprint,
-      })
-      if (rateError) return NextResponse.json({ error: 'Unable to verify this booking request.' }, { status: 500 })
-      if (!allowed) return NextResponse.json({ error: 'Too many booking attempts. Please try again shortly.' }, { status: 429 })
+    // Vercel's forwarded client IP is platform supplied. Do not trust arbitrary
+    // x-forwarded-for values in production because clients can spoof them.
+    const forwardedIp = request.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim()
+    const localIp = process.env.NODE_ENV !== 'production'
+      ? request.headers.get('x-forwarded-for')?.split(',')[0].trim() || request.headers.get('x-real-ip')
+      : null
+    const ip = forwardedIp || localIp
+    if (!ip || isIP(ip) === 0) {
+      return NextResponse.json({ error: 'Booking is temporarily unavailable.' }, { status: 503 })
     }
+    const fingerprint = createHash('sha256')
+      .update(`${data.booking_page_id}:${ip}`).digest('hex')
+    const { data: allowed, error: rateError } = await supabaseAdmin.rpc('consume_booking_attempt', {
+      p_fingerprint: fingerprint,
+    })
+    if (rateError) return NextResponse.json({ error: 'Unable to verify this booking request.' }, { status: 500 })
+    if (!allowed) return NextResponse.json({ error: 'Too many booking attempts. Please try again shortly.' }, { status: 429 })
   }
 
   if (!existingRequest && !isProPlan(owner.plan)) {

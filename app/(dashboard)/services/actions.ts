@@ -6,17 +6,16 @@ import { revalidatePath } from 'next/cache'
 import { supabaseAdmin } from '@/lib/supabase'
 
 const serviceSchema = z.object({
-  name: z.string().trim().min(1, 'Service name is required'),
-  duration_minutes: z.coerce.number().int().positive(),
+  name: z.string().trim().min(1, 'Service name is required').max(100),
+  duration_minutes: z.coerce.number().int().min(5).max(480),
   price: z
     .string()
     .optional()
-    .refine(
-      (value) =>
-        !value || (!Number.isNaN(Number(value)) && Number(value) >= 0),
-      { message: 'Price must be a positive number' },
-    ),
-  description: z.string().max(200, 'Max 200 characters').optional(),
+    .refine((value) => !value || /^\d{1,5}(\.\d{1,2})?$/.test(value), {
+      message: 'Enter a price up to £10,000 with at most two decimal places.',
+    })
+    .refine((value) => !value || Number(value) <= 10000, { message: 'Price cannot exceed £10,000.' }),
+  description: z.string().trim().max(500, 'Max 500 characters').optional(),
 })
 
 function parseServiceInput(formData: FormData) {
@@ -101,7 +100,9 @@ export async function createService(formData: FormData) {
   }
 
   const { name, duration_minutes, price, description } = parsed.data
-  const bookingPageId = formData.get('booking_page_id') as string
+  const pageIdResult = z.string().uuid().safeParse(formData.get('booking_page_id'))
+  if (!pageIdResult.success) return { error: 'Booking page not found.' }
+  const bookingPageId = pageIdResult.data
 
   const userResult = await resolveUser(clerkUserId)
   if ('error' in userResult) return userResult
@@ -138,7 +139,9 @@ export async function updateService(formData: FormData) {
     return { error: 'You must be logged in.' }
   }
 
-  const serviceId = formData.get('service_id') as string
+  const serviceIdResult = z.string().uuid().safeParse(formData.get('service_id'))
+  if (!serviceIdResult.success) return { error: 'Service not found.' }
+  const serviceId = serviceIdResult.data
 
   const parsed = parseServiceInput(formData)
   if (!parsed.success) {
@@ -177,7 +180,9 @@ export async function deleteService(formData: FormData) {
     return { error: 'You must be logged in.' }
   }
 
-  const serviceId = formData.get('service_id') as string
+  const serviceIdResult = z.string().uuid().safeParse(formData.get('service_id'))
+  if (!serviceIdResult.success) return { error: 'Service not found.' }
+  const serviceId = serviceIdResult.data
 
   const userResult = await resolveUser(clerkUserId)
   if ('error' in userResult) return userResult
