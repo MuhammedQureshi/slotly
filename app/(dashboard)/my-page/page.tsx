@@ -5,7 +5,7 @@ import CopyBookingLink from '@/components/dashboard/CopyBookingLink'
 import MyPageForm from '@/components/dashboard/MyPageForm'
 import PagePreview from '@/components/dashboard/PagePreview'
 import { auth } from '@clerk/nextjs/server'
-import { createClient } from '@supabase/supabase-js'
+import { supabaseAdmin } from '@/lib/supabase'
 import { ExternalLink, LockKeyhole, QrCode } from 'lucide-react'
 import BrandingForm from './BrandingForm'
 import { getEntitlements } from '@/lib/plans'
@@ -13,13 +13,6 @@ import { bookingAccent } from '@/lib/branding'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-
-function getSupabase() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
-}
 
 
 export default async function Mypage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
@@ -29,7 +22,7 @@ export default async function Mypage({ searchParams }: { searchParams: Promise<{
     return <div>Please sign in.</div>
   }
 
-  const supabase = getSupabase()
+  const supabase = supabaseAdmin
 
   const { data: user } = await supabase
     .from('users')

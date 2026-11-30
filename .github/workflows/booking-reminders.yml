@@ -19,4 +19,4 @@ jobs:
           test -n "$CRON_SECRET"
           curl --fail --show-error --silent --retry 2 \
             --header "Authorization: Bearer $CRON_SECRET" \
-            https://slotly-kohl.vercel.app/api/cron/reminders
+            https://slotlyapp.uk/api/cron/reminders

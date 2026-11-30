@@ -1,8 +1,8 @@
 'use server'
 
 import { auth } from '@clerk/nextjs/server'
-import { createClient } from '@supabase/supabase-js'
 import { redirect } from 'next/navigation'
+import { supabaseAdmin } from '@/lib/supabase'
 import { generateSlug } from '@/lib/utils'
 import { revalidatePath } from 'next/cache'
 import { BOOKING_PAGE_LIMIT } from '@/lib/plans'
@@ -40,7 +40,7 @@ const availabilitySchema = z
 export async function saveBranding(formData: FormData) {
   const { userId } = await auth()
   if (!userId) return { error: 'Please sign in.' }
-  const supabase = getSupabase()
+  const supabase = supabaseAdmin
   const { data: owner } = await supabase.from('users').select('id, plan')
     .eq('clerk_user_id', userId).maybeSingle()
   if (!owner || !getEntitlements(owner.plan).customBranding) {
@@ -89,13 +89,6 @@ export async function saveBranding(formData: FormData) {
   return { success: true }
 }
 
-function getSupabase() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
-}
-
 export async function saveBookingPage(formData: FormData) {
   // 1. Get Clerk user ID
   const { userId: clerkUserId } = await auth()
@@ -103,7 +96,7 @@ export async function saveBookingPage(formData: FormData) {
     return { error: 'You must be logged in.' }
   }
 
-  const supabase = getSupabase()
+  const supabase = supabaseAdmin
 
   // 2. Look up the UUID from your users table using the Clerk ID.
   //    Your users table stores clerk_user_id (text) and id (UUID).
@@ -204,7 +197,7 @@ export async function saveAvailability(formData: FormData) {
     return { error: 'You must be logged in.' }
   }
 
-  const supabase = getSupabase()
+  const supabase = supabaseAdmin
 
   const { data: user, error: userError } = await supabase
     .from('users')
@@ -300,7 +293,7 @@ function isCalendarDate(value: string) {
 async function getOwnedAvailabilityPage(pageId: string) {
   const { userId } = await auth()
   if (!userId || !z.string().uuid().safeParse(pageId).success) return null
-  const supabase = getSupabase()
+  const supabase = supabaseAdmin
   const { data: user } = await supabase.from('users').select('id')
     .eq('clerk_user_id', userId).maybeSingle()
   if (!user) return null
@@ -320,7 +313,7 @@ export async function saveChangeCutoff(pageId: string, hours: number) {
   if (!Number.isInteger(hours) || hours < 0 || hours > 168) {
     return { error: 'Choose a cutoff from 0 to 168 hours.' }
   }
-  const { error } = await getSupabase().from('booking_pages')
+  const { error } = await supabaseAdmin.from('booking_pages')
     .update({ change_cutoff_hours: hours }).eq('id', page.id)
   if (error) return { error: 'Could not save the change cutoff.' }
   revalidateAvailability(page.slug)
@@ -337,7 +330,7 @@ export async function saveShopDetails(pageId: string, formData: FormData) {
     email: z.union([z.literal(''), z.string().trim().email().max(254)]),
   }).safeParse(Object.fromEntries(formData))
   if (!details.success) return { error: 'Check your shop name and contact details.' }
-  const { error } = await getSupabase().from('booking_pages').update({
+  const { error } = await supabaseAdmin.from('booking_pages').update({
     business_name: details.data.business_name,
     description: details.data.description || null,
     phone: details.data.phone || null,
@@ -363,13 +356,13 @@ export async function saveBlockedDateRange(pageId: string, startDate: string, en
     date.setUTCDate(date.getUTCDate() + offset)
     return { booking_page_id: page.id, blocked_date: date.toISOString().slice(0, 10), reason: reason.trim() || null }
   })
-  const { error } = await getSupabase().from('blocked_dates')
+  const { error } = await supabaseAdmin.from('blocked_dates')
     .upsert(rows, { onConflict: 'booking_page_id,blocked_date' })
   if (error) return { error: 'Could not block these dates.' }
   const timezone = page.timezone || 'Europe/London'
   const afterEnd = new Date(end)
   afterEnd.setUTCDate(afterEnd.getUTCDate() + 1)
-  const { count } = await getSupabase().from('bookings')
+  const { count } = await supabaseAdmin.from('bookings')
     .select('id', { count: 'exact', head: true }).eq('booking_page_id', page.id)
     .eq('status', 'confirmed')
     .gte('starts_at', fromZonedTime(`${startDate}T00:00:00`, timezone).toISOString())
@@ -381,7 +374,7 @@ export async function saveBlockedDateRange(pageId: string, startDate: string, en
 export async function removeBlockedDate(pageId: string, date: string) {
   const page = await getOwnedAvailabilityPage(pageId)
   if (!page || !isCalendarDate(date)) return { error: 'Blocked date not found.' }
-  const { error } = await getSupabase().from('blocked_dates').delete()
+  const { error } = await supabaseAdmin.from('blocked_dates').delete()
     .eq('booking_page_id', page.id).eq('blocked_date', date)
   if (error) return { error: 'Could not remove this blocked date.' }
   revalidateAvailability(page.slug)
@@ -408,13 +401,13 @@ export async function saveAvailabilityOverride(pageId: string, input: z.infer<ty
   if (!page) return { error: 'Booking page not found.' }
   const parsed = overrideSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0]?.message || 'Invalid hours.' }
-  const { error } = await getSupabase().from('availability_overrides')
+  const { error } = await supabaseAdmin.from('availability_overrides')
     .upsert({ booking_page_id: page.id, ...parsed.data }, { onConflict: 'booking_page_id,date' })
   if (error) return { error: 'Could not save these hours.' }
   const timezone = page.timezone || 'Europe/London'
   const next = new Date(`${parsed.data.date}T12:00:00Z`)
   next.setUTCDate(next.getUTCDate() + 1)
-  const { data: bookings } = await getSupabase().from('bookings')
+  const { data: bookings } = await supabaseAdmin.from('bookings')
     .select('starts_at, ends_at').eq('booking_page_id', page.id).eq('status', 'confirmed')
     .gte('starts_at', fromZonedTime(`${parsed.data.date}T00:00:00`, timezone).toISOString())
     .lt('starts_at', fromZonedTime(`${next.toISOString().slice(0, 10)}T00:00:00`, timezone).toISOString())
@@ -433,7 +426,7 @@ export async function saveAvailabilityOverride(pageId: string, input: z.infer<ty
 export async function removeAvailabilityOverride(pageId: string, date: string) {
   const page = await getOwnedAvailabilityPage(pageId)
   if (!page || !isCalendarDate(date)) return { error: 'Date not found.' }
-  const { error } = await getSupabase().from('availability_overrides').delete()
+  const { error } = await supabaseAdmin.from('availability_overrides').delete()
     .eq('booking_page_id', page.id).eq('date', date)
   if (error) return { error: 'Could not remove these hours.' }
   revalidateAvailability(page.slug)

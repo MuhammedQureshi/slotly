@@ -1,32 +1,35 @@
 'use server'
 
 import { auth } from '@clerk/nextjs/server'
-import { createClient } from '@supabase/supabase-js'
+import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
+import { supabaseAdmin } from '@/lib/supabase'
 
+const serviceSchema = z.object({
+  name: z.string().trim().min(1, 'Service name is required'),
+  duration_minutes: z.coerce.number().int().positive(),
+  price: z
+    .string()
+    .optional()
+    .refine(
+      (value) =>
+        !value || (!Number.isNaN(Number(value)) && Number(value) >= 0),
+      { message: 'Price must be a positive number' },
+    ),
+  description: z.string().max(200, 'Max 200 characters').optional(),
+})
 
-// TODO: getSupabase() helper (same as yesterday)
-
-function getSupabase() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
+function parseServiceInput(formData: FormData) {
+  return serviceSchema.safeParse({
+    name: formData.get('name'),
+    duration_minutes: formData.get('duration_minutes'),
+    price: formData.get('price'),
+    description: formData.get('description'),
+  })
 }
 
-
-export async function createService(formData: FormData) {
-  // TODO: get clerkUserId, look up user UUID (same pattern as yesterday)
-  const { userId: clerkUserId } = await auth();
-  if (!clerkUserId) {
-    return { error : 'You must be logged in.' }
-    }
-
-    const supabase = getSupabase();
-
-  // TODO: get bookingPageId from formData — verify it belongs to this user
-  //       (never trust the client — always confirm ownership server-side)
-  const { data: user, error: userError } = await supabase
+async function resolveUser(clerkUserId: string) {
+  const { data: user, error: userError } = await supabaseAdmin
     .from('users')
     .select('id')
     .eq('clerk_user_id', clerkUserId)
@@ -36,168 +39,160 @@ export async function createService(formData: FormData) {
     return { error: 'User account not found. Make sure your Clerk webhook has synced.' }
   }
 
-  const bookingPageId = formData.get('booking_page_id') as string;
-    const { data: bookingPage, error: bookingPageError } = await supabase
+  return { user }
+}
+
+async function resolveBookingPage(
+  supabase: typeof supabaseAdmin,
+  bookingPageId: string,
+  userId: string,
+) {
+  const { data: bookingPage, error: bookingPageError } = await supabaseAdmin
     .from('booking_pages')
     .select('id')
     .eq('id', bookingPageId)
-    .eq('user_id', user.id) // ownership check
-    .single();
-    
-    if (bookingPageError || !bookingPage) {
-        return { error: 'Booking page not found.'}
-    }
+    .eq('user_id', userId)
+    .single()
 
-  // TODO: get name, duration_minutes, price, description from formData
-    const name = formData.get('name') as string;
-    const durationMinutes = formData.get('duration_minutes') as string;
-    const price = formData.get('price') as string;
-    const description = formData.get('description') as string;
+  if (bookingPageError || !bookingPage) {
+    return { error: 'Booking page not found.' }
+  }
 
-  // TODO: convert price to pence
-  //       price comes in as a string like '20' or '20.50' or ''
-  //       if empty, store null. Otherwise: Math.round(parseFloat(price) * 100)\
-    const pricePence = price ? Math.round(parseFloat(price) * 100) : null
+  return { bookingPage }
+}
 
-  // TODO: insert into services table
-    const {error: insertError} = await supabase
+async function resolveServiceOwnership(
+  serviceId: string,
+  userId: string,
+) {
+  const { data: service, error: serviceError } = await supabaseAdmin
+    .from('services')
+    .select('booking_page_id')
+    .eq('id', serviceId)
+    .single()
+
+  if (serviceError || !service) {
+    return { error: 'Service not found.' }
+  }
+
+  const { data: bookingPage, error: bookingPageError } = await supabaseAdmin
+    .from('booking_pages')
+    .select('id')
+    .eq('id', service.booking_page_id)
+    .eq('user_id', userId)
+    .single()
+
+  if (bookingPageError || !bookingPage) {
+    return { error: 'Unauthorized.' }
+  }
+
+  return { service, bookingPage }
+}
+
+export async function createService(formData: FormData) {
+  const { userId: clerkUserId } = await auth()
+  if (!clerkUserId) {
+    return { error: 'You must be logged in.' }
+  }
+
+  const parsed = parseServiceInput(formData)
+  if (!parsed.success) {
+    return { error: parsed.error.errors[0]?.message ?? 'Invalid service data.' }
+  }
+
+  const { name, duration_minutes, price, description } = parsed.data
+  const bookingPageId = formData.get('booking_page_id') as string
+
+  const userResult = await resolveUser(clerkUserId)
+  if ('error' in userResult) return userResult
+
+  const pageResult = await resolveBookingPage(
+    supabaseAdmin,
+    bookingPageId,
+    userResult.user.id,
+  )
+  if ('error' in pageResult) return pageResult
+
+  const pricePence = price ? Math.round(Number(price) * 100) : null
+
+  const { error: insertError } = await supabaseAdmin
     .from('services')
     .insert({
-        booking_page_id: bookingPageId,
-        name,
-        duration_minutes: parseInt(durationMinutes, 10),
-        price_pence: pricePence,
-        description
+      booking_page_id: bookingPageId,
+      name,
+      duration_minutes,
+      price_pence: pricePence,
+      description,
     })
 
-    if (insertError) {
-        return { error: 'Error creating service. Please try again.'}
-    }
+  if (insertError) {
+    return { error: 'Error creating service. Please try again.' }
+  }
 
-  // TODO: revalidatePath('/services') — this refreshes the server component
-  revalidatePath('/services');
+  revalidatePath('/services')
 }
 
 export async function updateService(formData: FormData) {
-  // TODO: same auth pattern
-  const { userId: clerkUserId } = await auth();
+  const { userId: clerkUserId } = await auth()
   if (!clerkUserId) {
-    return { error : 'You must be logged in.' }
-    }
-
-  // TODO: get the service id from formData
-  const serviceId = formData.get('service_id') as string;
-
-  // TODO: verify this service belongs to the current user before updating
-  //       (join through booking_pages to check user ownership)
-  const supabase = getSupabase();
-  const { data: user, error: userError } = await supabase
-    .from('users')
-    .select('id')
-    .eq('clerk_user_id', clerkUserId)
-    .single()
-
-  if (userError || !user) {
-    return { error: 'User account not found. Make sure your Clerk webhook has synced.' }
+    return { error: 'You must be logged in.' }
   }
 
-  const { data: service, error: serviceError } = await supabase
-  .from('services')
-  .select('booking_page_id')
-  .eq('id', serviceId)
-  .single()
+  const serviceId = formData.get('service_id') as string
 
-if (serviceError || !service) {
-  return { error: 'Service not found.' }
-}
+  const parsed = parseServiceInput(formData)
+  if (!parsed.success) {
+    return { error: parsed.error.errors[0]?.message ?? 'Invalid service data.' }
+  }
 
-const { data: bookingPage, error: bookingPageError } = await supabase
-  .from('booking_pages')
-  .select('id')
-  .eq('id', service.booking_page_id)
-  .eq('user_id', user.id)
-  .single()
+  const userResult = await resolveUser(clerkUserId)
+  if ('error' in userResult) return userResult
 
-if (bookingPageError || !bookingPage) {
-  return { error: 'Unauthorized.' }
-}
+  const ownership = await resolveServiceOwnership(serviceId, userResult.user.id)
+  if ('error' in ownership) return ownership
 
-  // TODO: update the row
-  const name = formData.get('name') as string;
-  const durationMinutes = formData.get('duration_minutes') as string;
-  const price = formData.get('price') as string;
-  const description = formData.get('description') as string;
-  const pricePence = price ? Math.round(parseFloat(price) * 100) : null
+  const { name, duration_minutes, price, description } = parsed.data
+  const pricePence = price ? Math.round(Number(price) * 100) : null
 
-  const { error: updateError } = await supabase
+  const { error: updateError } = await supabaseAdmin
     .from('services')
     .update({
-        name,
-        duration_minutes: parseInt(durationMinutes, 10),
-        price_pence: pricePence,
-        description
+      name,
+      duration_minutes,
+      price_pence: pricePence,
+      description,
     })
     .eq('id', serviceId)
 
-    if (updateError) {
-        return { error: 'Error updating service. Please try again.'}
-    }
+  if (updateError) {
+    return { error: 'Error updating service. Please try again.' }
+  }
 
-  // TODO: revalidatePath('/services')
-  revalidatePath('/services');
+  revalidatePath('/services')
 }
 
 export async function deleteService(formData: FormData) {
-  // TODO: same auth + ownership check pattern
-  const { userId: clerkUserId } = await auth();
+  const { userId: clerkUserId } = await auth()
   if (!clerkUserId) {
-    return { error : 'You must be logged in.' }
+    return { error: 'You must be logged in.' }
   }
 
-  const serviceId = formData.get('service_id') as string;
+  const serviceId = formData.get('service_id') as string
 
-  const supabase = getSupabase();
-  const { data: user, error: userError } = await supabase
-    .from('users')
-    .select('id')
-    .eq('clerk_user_id', clerkUserId)
-    .single()
+  const userResult = await resolveUser(clerkUserId)
+  if ('error' in userResult) return userResult
 
-  if (userError || !user) {
-    return { error: 'User account not found. Make sure your Clerk webhook has synced.' }
-  }
+  const ownership = await resolveServiceOwnership(serviceId, userResult.user.id)
+  if ('error' in ownership) return ownership
 
-  const { data: service, error: serviceError } = await supabase
-  .from('services')
-  .select('booking_page_id')
-  .eq('id', serviceId)
-  .single()
-
-if (serviceError || !service) {
-  return { error: 'Service not found.' }
-}
-
-const { data: bookingPage, error: bookingPageError } = await supabase
-  .from('booking_pages')
-  .select('id')
-  .eq('id', service.booking_page_id)
-  .eq('user_id', user.id)
-  .single()
-
-if (bookingPageError || !bookingPage) {
-  return { error: 'Unauthorized.' }
-}
-
-  // TODO: delete the row
-  const { error: deleteError } = await supabase
+  const { error: deleteError } = await supabaseAdmin
     .from('services')
     .delete()
     .eq('id', serviceId)
 
-    if (deleteError) {
-        return { error: 'Error deleting service. Please try again.'}
-    }
+  if (deleteError) {
+    return { error: 'Error deleting service. Please try again.' }
+  }
 
-  // TODO: revalidatePath('/services')
-  revalidatePath('/services');
+  revalidatePath('/services')
 }

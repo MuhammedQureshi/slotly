@@ -14,12 +14,12 @@ export default async function BookingPage({ params }: { params: Promise<{ slug: 
   // 'edin-barber'
 
   const { data, error } = await supabaseAdmin
-    .from ('booking_pages')    
+    .from('booking_pages')
     .select('*, services(*)')
     .eq('slug', slug)
     .eq('is_published', true)
     .eq('is_active', true)
-    .single()
+    .maybeSingle()
 
   if (error) {
     console.error('Error fetching booking:', error)
