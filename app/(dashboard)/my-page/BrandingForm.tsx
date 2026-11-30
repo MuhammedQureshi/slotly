@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useToast } from '@/components/ui/toast'
 import PagePreview, { type PagePreviewProps } from '@/components/dashboard/PagePreview'
 import { bookingAccent, isAccessibleBookingAccent } from '@/lib/branding'
 import { saveBranding } from './actions'
@@ -34,6 +35,7 @@ export default function BrandingForm({ initialColor, initialLogoUrl, preview }: 
   const [message, setMessage] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
+  const { toast } = useToast()
 
   useEffect(() => {
     if (filePreview) return () => URL.revokeObjectURL(filePreview)
@@ -44,15 +46,17 @@ export default function BrandingForm({ initialColor, initialLogoUrl, preview }: 
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!colorIsValid) return
+    if (!colorIsValid || saving) return
     setSaving(true)
     setMessage('')
     try {
       const result = await saveBranding(new FormData(event.currentTarget))
       if (result.error) {
         setMessage(result.error)
+        toast({ title: 'Could not save branding', description: result.error, variant: 'error' })
       } else {
         setMessage('Branding saved. Your live booking page is updated.')
+        toast({ title: 'Branding saved', description: 'Your live booking page is updated.' })
         setFile(null)
         setFilePreview(null)
         setRemoveLogo(false)
@@ -61,6 +65,7 @@ export default function BrandingForm({ initialColor, initialLogoUrl, preview }: 
       }
     } catch {
       setMessage('Could not save branding. Please try again.')
+      toast({ title: 'Could not save branding', description: 'Please try again. Your changes are still here.', variant: 'error' })
     } finally {
       setSaving(false)
     }

@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { TimePicker } from '@/components/ui/time-picker'
+import { useToast } from '@/components/ui/toast'
 import {
   removeAvailabilityOverride, removeBlockedDate, saveAvailabilityOverride,
   saveBlockedDateRange, saveChangeCutoff,
@@ -43,6 +44,7 @@ export default function AvailabilityExceptions({ pageId, timezone, initialCutoff
   overrides: Override[]
 }) {
   const router = useRouter()
+  const { toast } = useToast()
   const today = formatInTimeZone(new Date(), timezone, 'yyyy-MM-dd')
   const [cutoff, setCutoff] = useState(String(initialCutoff))
   const [startDate, setStartDate] = useState('')
@@ -58,15 +60,20 @@ export default function AvailabilityExceptions({ pageId, timezone, initialCutoff
   const [message, setMessage] = useState('')
 
   async function run(action: () => Promise<{ error?: string; conflicts?: number }>, success: string) {
+    if (busy) return false
     setBusy(true)
     setMessage('')
     try {
       const result = await action()
       setMessage(messageFor(result, success))
+      toast(result.error
+        ? { title: 'Could not save availability', description: result.error, variant: 'error' }
+        : { title: success, description: result.conflicts ? messageFor(result, 'Please review your calendar.') : undefined })
       if (!result.error) router.refresh()
       return !result.error
     } catch {
       setMessage('Could not save this change. Please try again.')
+      toast({ title: 'Could not save availability', description: 'Please try again.', variant: 'error' })
       return false
     } finally {
       setBusy(false)

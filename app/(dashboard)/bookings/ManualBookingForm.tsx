@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useToast } from '@/components/ui/toast'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import { createManualBooking } from './actions'
 
@@ -23,9 +24,10 @@ export default function ManualBookingForm({ services, timezone, defaultOpen = fa
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const router = useRouter()
+  const { toast } = useToast()
   const selectedService = services.find((service) => service.id === serviceId)
 
-  return <Dialog open={open} onOpenChange={setOpen}>
+  return <Dialog open={open} onOpenChange={(nextOpen) => { if (!saving) setOpen(nextOpen) }}>
     <div className="mb-6 flex justify-end">
       <DialogTrigger render={<Button />}><CalendarPlus aria-hidden="true" /> Add appointment</DialogTrigger>
     </div>
@@ -36,6 +38,7 @@ export default function ManualBookingForm({ services, timezone, defaultOpen = fa
       </DialogHeader>
       <form onSubmit={async (event) => {
         event.preventDefault()
+        if (saving) return
         if (!serviceId) { setMessage('Choose a service.'); return }
         const form = event.currentTarget
         const formData = new FormData(form)
@@ -44,9 +47,13 @@ export default function ManualBookingForm({ services, timezone, defaultOpen = fa
         setMessage('')
         try {
           const result = await createManualBooking(formData)
-          if (result.error) setMessage(result.error)
+          if (result.error) {
+            setMessage(result.error)
+            toast({ title: 'Could not add appointment', description: result.error, variant: 'error' })
+          }
           else {
-            setMessage('Appointment added.')
+            setMessage('')
+            toast({ title: 'Appointment added', description: 'The booking is now on your calendar.' })
             setServiceId('')
             setResetKey((current) => current + 1)
             setRequestKey(crypto.randomUUID())
@@ -54,7 +61,10 @@ export default function ManualBookingForm({ services, timezone, defaultOpen = fa
             setOpen(false)
             router.refresh()
           }
-        } catch { setMessage('Unable to save. Please try again.') }
+        } catch {
+          setMessage('Unable to save. Please try again.')
+          toast({ title: 'Could not add appointment', description: 'Please try again. Your entries are still here.', variant: 'error' })
+        }
         finally { setSaving(false) }
       }} className="grid gap-6">
         <input type="hidden" name="request_key" value={requestKey} />

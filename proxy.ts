@@ -10,7 +10,7 @@ const isPublicRoute = createRouteMatcher([
     '/terms',
     '/sign-in(.*)',
     '/sign-up(.*)',
-    '/book(.*)',
+    '/book/(.*)',
     '/booking-success(.*)',
     '/cancel(.*)',
     '/api/webhooks(.*)',
@@ -34,7 +34,7 @@ export default clerkMiddleware(async (auth, req) => {
       if (complete && onboarding) return NextResponse.redirect(new URL('/dashboard', req.url))
     }
   }
-})
+}, { signInUrl: '/sign-in', signUpUrl: '/sign-up' })
 
 export const config = {
   matcher: [

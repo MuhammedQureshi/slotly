@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DateTimeField } from '@/components/ui/date-picker'
 import { Textarea } from '@/components/ui/textarea'
+import { useToast } from '@/components/ui/toast'
 import {
   Dialog,
   DialogContent,
@@ -90,40 +91,65 @@ function StatusBadge({ status }: { status: string }) {
 
 export default function BookingSheet({ booking, onClose, canWriteNotes, timezone }: Props) {
   const router = useRouter()
+  const { toast } = useToast()
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [isCancelling, setIsCancelling] = useState(false)
+  const [pendingAction, setPendingAction] = useState<string | null>(null)
+  const isCancelling = pendingAction === 'cancel'
   const [error, setError] = useState<string>()
   const [noteMessage, setNoteMessage] = useState('')
   const [rescheduleMessage, setRescheduleMessage] = useState('')
   const [outcomeMessage, setOutcomeMessage] = useState('')
 
   const closeSheet = () => {
+    if (pendingAction) return
     setConfirmOpen(false)
     setError(undefined)
+    setNoteMessage('')
+    setRescheduleMessage('')
+    setOutcomeMessage('')
     onClose()
+  }
+
+  async function saveChange(
+    actionName: string,
+    action: () => Promise<{ error?: string; success?: boolean }>,
+    title: string,
+    setMessage: (message: string) => void,
+    close = false,
+  ) {
+    if (pendingAction) return
+    setPendingAction(actionName)
+    setMessage('')
+    try {
+      const result = await action()
+      if (result.error) {
+        setMessage(result.error)
+        toast({ title: 'Could not update booking', description: result.error, variant: 'error' })
+        return
+      }
+      toast({ title })
+      if (!close) setMessage(`${title}.`)
+      router.refresh()
+      if (close) {
+        setConfirmOpen(false)
+        setNoteMessage('')
+        setRescheduleMessage('')
+        setOutcomeMessage('')
+        onClose()
+      }
+    } catch {
+      const message = 'Unable to save this change. Please try again.'
+      setMessage(message)
+      toast({ title: 'Could not update booking', description: message, variant: 'error' })
+    } finally {
+      setPendingAction(null)
+    }
   }
 
   const handleCancel = async () => {
     if (!booking) return
-
-    setIsCancelling(true)
     setError(undefined)
-
-    try {
-      const result = await cancelBooking(booking.id)
-
-      if (result?.error) {
-        setError(result.error)
-        return
-      }
-
-      setConfirmOpen(false)
-      onClose()
-    } catch {
-      setError('Unable to cancel this booking. Please try again.')
-    } finally {
-      setIsCancelling(false)
-    }
+    await saveChange('cancel', () => cancelBooking(booking.id), 'Booking cancelled', setError, true)
   }
 
   return (
@@ -259,12 +285,11 @@ export default function BookingSheet({ booking, onClose, canWriteNotes, timezone
                 {canWriteNotes ? <form key={booking.id} onSubmit={async (event) => {
                   event.preventDefault()
                   const notes = String(new FormData(event.currentTarget).get('private_notes') ?? '')
-                  const result = await savePrivateNotes(booking.id, notes)
-                  setNoteMessage(result.error ?? 'Notes saved.')
+                  await saveChange('notes', () => savePrivateNotes(booking.id, notes), 'Notes saved', setNoteMessage)
                 }}>
-                  <Textarea name="private_notes" defaultValue={booking.private_notes ?? ''} maxLength={2000}
+                  <Textarea aria-label="Private barber notes" name="private_notes" defaultValue={booking.private_notes ?? ''} maxLength={2000}
                     className="mt-2 min-h-24" />
-                  <Button type="submit" className="mt-2">Save notes</Button>
+                  <Button type="submit" disabled={!!pendingAction} className="mt-2">{pendingAction === 'notes' ? 'Saving…' : 'Save notes'}</Button>
                   {noteMessage && <p role="status" className="mt-2 text-xs">{noteMessage}</p>}
                 </form> : <p className="mt-2 whitespace-pre-wrap text-sm text-stone-600">
                   {booking.private_notes || 'Upgrade to Pro to add private notes.'}
@@ -277,33 +302,28 @@ export default function BookingSheet({ booking, onClose, canWriteNotes, timezone
                     event.preventDefault()
                     const value = String(new FormData(event.currentTarget).get('starts_at') ?? '')
                     if (!value) { setRescheduleMessage('Choose a date and time.'); return }
-                    const result = await rescheduleBookingAsOwner(booking.id, value)
-                    setRescheduleMessage(result.error ?? 'Appointment moved.')
-                    if (result.success) { closeSheet(); router.refresh() }
+                    await saveChange('reschedule', () => rescheduleBookingAsOwner(booking.id, value), 'Appointment moved', setRescheduleMessage, true)
                   }} className="mb-5">
                     <p className="mb-3 text-sm font-medium">Move appointment</p>
                     <DateTimeField name="starts_at" timezone={timezone} />
-                    <Button type="submit" className="mt-3">Save new time</Button>
+                    <Button type="submit" disabled={!!pendingAction} className="mt-3">{pendingAction === 'reschedule' ? 'Saving…' : 'Save new time'}</Button>
                     {rescheduleMessage && <p role="status" className="mt-2 text-sm text-muted-foreground">{rescheduleMessage}</p>}
                   </form>
                   {new Date(booking.starts_at) <= new Date() && <div className="mb-5 space-y-2">
                     <p className="text-sm font-medium">Appointment outcome</p>
                     <div className="flex flex-wrap gap-2">
-                      <Button variant="outline" onClick={async () => {
-                        const result = await markBookingOutcome(booking.id, 'completed')
-                        setOutcomeMessage(result.error ?? 'Marked completed.')
-                        if (result.success) { closeSheet(); router.refresh() }
-                      }}>Mark completed</Button>
-                      <Button variant="outline" onClick={async () => {
-                        const result = await markBookingOutcome(booking.id, 'no_show')
-                        setOutcomeMessage(result.error ?? 'Marked no-show.')
-                        if (result.success) { closeSheet(); router.refresh() }
-                      }}>Mark no-show</Button>
+                      <Button variant="outline" disabled={!!pendingAction} onClick={() =>
+                        saveChange('completed', () => markBookingOutcome(booking.id, 'completed'), 'Marked completed', setOutcomeMessage, true)
+                      }>{pendingAction === 'completed' ? 'Saving…' : 'Mark completed'}</Button>
+                      <Button variant="outline" disabled={!!pendingAction} onClick={() =>
+                        saveChange('no_show', () => markBookingOutcome(booking.id, 'no_show'), 'Marked no-show', setOutcomeMessage, true)
+                      }>{pendingAction === 'no_show' ? 'Saving…' : 'Mark no-show'}</Button>
                     </div>
                     {outcomeMessage && <p role="status" className="text-sm text-muted-foreground">{outcomeMessage}</p>}
                   </div>}
                   <Button
                     variant="destructive"
+                    disabled={!!pendingAction}
                     className="h-10 w-full"
                     onClick={() => {
                       setError(undefined)
