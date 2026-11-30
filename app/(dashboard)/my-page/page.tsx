@@ -92,6 +92,7 @@ export default async function Mypage({ searchParams }: { searchParams: Promise<{
     showSlotlyFooter: !entitlements.customBranding,
     services: services ?? [],
   }
+  const activeTab = (await searchParams).tab === 'availability' ? 'availability' : 'appearance'
 
   return (
     <div className="space-y-8">
@@ -112,7 +113,7 @@ export default async function Mypage({ searchParams }: { searchParams: Promise<{
         </div>
       </div>
 
-      <Tabs defaultValue={(await searchParams).tab === 'availability' ? 'availability' : 'appearance'} className="gap-6">
+      <Tabs key={activeTab} defaultValue={activeTab} className="gap-6">
         <TabsList aria-label="Booking page settings" className="h-11 rounded-xl border bg-card p-1">
           <TabsTrigger value="appearance" className="px-4">Appearance</TabsTrigger>
           <TabsTrigger value="availability" className="px-4">Availability</TabsTrigger>
