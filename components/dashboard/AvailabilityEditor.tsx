@@ -113,12 +113,12 @@ export default function AvailabilityEditor({
 
   return (
     <Card className="gap-0 py-0">
-      <CardHeader className="border-b">
+      <CardHeader className="border-b px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
         <CardTitle className="flex items-center gap-2 text-lg"><CalendarClock aria-hidden="true" className="size-5 text-accent" /> Weekly availability</CardTitle>
         <CardDescription>Choose your regular working hours. Switch off days when you are closed.</CardDescription>
       </CardHeader>
 
-      <CardContent className="divide-y">
+      <CardContent className="divide-y px-5 py-1 sm:px-6">
         {[1, 2, 3, 4, 5, 6, 0].map(index => {
         const day = days[index]
         return <div key={day.day_of_week} className="py-4">
@@ -146,7 +146,7 @@ export default function AvailabilityEditor({
         })}
       </CardContent>
 
-      <CardFooter className="justify-end bg-card">
+      <CardFooter className="justify-end bg-card px-5 py-4 sm:px-6">
         <Button className="w-full sm:w-auto" disabled={isSaving} onClick={handleSave}>
           {isSaving ? 'Saving…' : 'Save availability'}
         </Button>

@@ -81,22 +81,22 @@ export default function AvailabilityExceptions({ pageId, timezone, initialCutoff
   }
 
   return <div className="space-y-6">
-    <Card>
-      <CardHeader className="border-b">
+    <Card className="gap-0 py-0">
+      <CardHeader className="border-b px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
         <CardTitle className="flex items-center gap-2"><Clock3 aria-hidden="true" className="size-4" /> Customer change cutoff</CardTitle>
         <CardDescription>Customers can cancel or reschedule online until this many hours before their appointment. You can still manage it yourself.</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-wrap items-end gap-3">
-        <div className="space-y-2">
+      <CardContent className="grid gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:p-6">
+        <div className="w-full max-w-sm space-y-2">
           <Label htmlFor="change-cutoff">Hours before appointment</Label>
           <Select value={cutoff} onValueChange={(value) => setCutoff(value ?? '12')}>
-            <SelectTrigger id="change-cutoff" className="w-48"><SelectValue /></SelectTrigger>
+            <SelectTrigger id="change-cutoff" className="w-full"><SelectValue /></SelectTrigger>
             <SelectContent>{['0','2','4','12','24','48'].map((hours) =>
               <SelectItem key={hours} value={hours}>{hours === '0' ? 'Until the start' : `${hours} hours before`}</SelectItem>
             )}</SelectContent>
           </Select>
         </div>
-        <Button disabled={busy} onClick={() => run(() => saveChangeCutoff(pageId, Number(cutoff)), 'Change cutoff saved.')}>Save cutoff</Button>
+        <Button className="w-full sm:w-auto" disabled={busy} onClick={() => run(() => saveChangeCutoff(pageId, Number(cutoff)), 'Change cutoff saved.')}>Save cutoff</Button>
       </CardContent>
     </Card>
 
