@@ -4,7 +4,8 @@ import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 
 import { supabaseAdmin } from '@/lib/supabase'
-import { getAppUrl, getStripe } from '@/lib/stripe'
+import { getAppUrl } from '@/lib/app-url'
+import { getStripe } from '@/lib/stripe'
 import { chooseProSubscription, currentProPriceId, recognizedProPriceIds } from '@/lib/subscription-entitlements'
 import { PRO_MONTHLY_PRICE_GBP } from '@/lib/plans'
 

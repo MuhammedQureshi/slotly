@@ -9,6 +9,7 @@ import { getEntitlements } from '@/lib/plans'
 import { sendBookingNotifications } from '@/lib/booking-notifications'
 import { sendBookingConfirmation } from '@/lib/email'
 import { getAvailableSlots } from '@/lib/slots'
+import { getAppUrl } from '@/lib/app-url'
 
 const manualSchema = z.object({
   request_key: z.string().uuid(),
@@ -161,7 +162,7 @@ export async function rescheduleBookingAsOwner(bookingId: string, localTime: str
   })
   if (error) return { error: error.message.includes('monthly_booking_limit_reached')
     ? 'This month is full on Free. Upgrade for unlimited bookings.' : 'That time is unavailable.' }
-  if (process.env.NEXT_PUBLIC_APP_URL) {
+  try {
     await sendBookingConfirmation({
       to: booking.customer_email, customerName: booking.customer_name,
       businessName: page.business_name, serviceName: service.name,
@@ -169,8 +170,10 @@ export async function rescheduleBookingAsOwner(bookingId: string, localTime: str
       time: new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(start),
       duration,
       price: new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format((booking.price_pence ?? 0) / 100),
-      cancelUrl: new URL(`/cancel/${booking.cancel_token}`, process.env.NEXT_PUBLIC_APP_URL).toString(),
+      cancelUrl: new URL(`/cancel/${booking.cancel_token}`, getAppUrl()).toString(),
     }).catch((sendError) => console.error('Owner reschedule email failed:', sendError))
+  } catch (sendError) {
+    console.error('Owner reschedule email setup failed:', sendError)
   }
   revalidatePath('/bookings')
   revalidatePath('/dashboard')

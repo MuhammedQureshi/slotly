@@ -1,7 +1,7 @@
 import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
-import { headers } from 'next/headers'
 import { supabaseAdmin } from '@/lib/supabase'
+import { getAppUrl } from '@/lib/app-url'
 import OnboardingWizard from './wizard'
 
 export default async function OnboardingPage() {
@@ -18,8 +18,5 @@ export default async function OnboardingPage() {
     .select('day_of_week, is_active, start_time, end_time')
     .eq('booking_page_id', page.id) : { data: null, error: null }
   if (hoursError) throw new Error('Could not load your working hours.')
-  const requestHeaders = await headers()
-  const host = requestHeaders.get('host') ?? 'slotly-kohl.vercel.app'
-  const origin = `${host.startsWith('localhost') ? 'http' : 'https'}://${host}`
-  return <OnboardingWizard initialPage={page} initialServices={services ?? []} initialHours={hours ?? []} origin={origin} />
+  return <OnboardingWizard initialPage={page} initialServices={services ?? []} initialHours={hours ?? []} origin={getAppUrl()} />
 }

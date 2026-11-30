@@ -7,6 +7,7 @@ import { fromZonedTime, formatInTimeZone } from 'date-fns-tz'
 import { getAvailableSlots } from '@/lib/slots'
 import { sendBookingConfirmation } from '@/lib/email'
 import { isOutsideChangeCutoff } from '@/lib/booking-rules'
+import { getAppUrl } from '@/lib/app-url'
 
 export async function cancelBookingByToken(token: string) {
   if (!z.string().uuid().safeParse(token).success) {
@@ -85,7 +86,7 @@ export async function rescheduleBookingByToken(token: string, localTime: string)
     : error.message.includes('change_cutoff_passed')
       ? 'This booking can no longer be changed online. Please contact the shop.'
       : 'That time is unavailable.' }
-  if (process.env.NEXT_PUBLIC_APP_URL) {
+  try {
     await sendBookingConfirmation({
       to: booking.customer_email, customerName: booking.customer_name,
       businessName: page.business_name, serviceName: service.name,
@@ -93,8 +94,10 @@ export async function rescheduleBookingByToken(token: string, localTime: string)
       time: new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(start),
       duration: durationMinutes,
       price: new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format((booking.price_pence ?? 0) / 100),
-      cancelUrl: new URL(`/cancel/${token}`, process.env.NEXT_PUBLIC_APP_URL).toString(),
+      cancelUrl: new URL(`/cancel/${token}`, getAppUrl()).toString(),
     }).catch((sendError) => console.error('Reschedule email failed:', sendError))
+  } catch (sendError) {
+    console.error('Reschedule email setup failed:', sendError)
   }
   revalidatePath('/bookings')
   revalidatePath('/dashboard')

@@ -2,6 +2,7 @@ import { auth } from '@clerk/nextjs/server'
 import QRCode from 'qrcode'
 import { supabaseAdmin } from '@/lib/supabase'
 import { getEntitlements } from '@/lib/plans'
+import { getAppUrl } from '@/lib/app-url'
 
 export async function GET() {
   const { userId } = await auth()
@@ -14,8 +15,12 @@ export async function GET() {
   const { data: page } = await supabaseAdmin.from('booking_pages').select('slug')
     .eq('user_id', user.id).limit(1).maybeSingle()
   if (!page) return new Response('Booking page not found', { status: 404 })
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL
-  if (!appUrl) return new Response('App URL missing', { status: 503 })
+  let appUrl: string
+  try {
+    appUrl = getAppUrl()
+  } catch {
+    return new Response('App URL missing', { status: 503 })
+  }
   const svg = await QRCode.toString(new URL(`/book/${encodeURIComponent(page.slug)}`, appUrl).toString(), {
     type: 'svg', errorCorrectionLevel: 'M', margin: 2, width: 512,
   })

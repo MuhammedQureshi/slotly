@@ -1,7 +1,7 @@
 import { SignIn } from '@clerk/nextjs'
 import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
-import { getAppUrl } from '@/lib/stripe'
+import { getAppUrl } from '@/lib/app-url'
 import { getSafeSignInRedirect } from '@/lib/auth-redirect'
 
 export default async function SignInPage({ searchParams }: {
