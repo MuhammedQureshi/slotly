@@ -4,7 +4,10 @@ import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 
 import { supabaseAdmin } from '@/lib/supabase'
-import { getAppUrl, getStripe } from '@/lib/stripe'
+import { getAppUrl } from '@/lib/app-url'
+import { getStripe } from '@/lib/stripe'
+import { chooseProSubscription, currentProPriceId, recognizedProPriceIds } from '@/lib/subscription-entitlements'
+import { PRO_MONTHLY_PRICE_GBP } from '@/lib/plans'
 
 export type BillingActionState = { error: string } | null
 
@@ -63,11 +66,7 @@ export async function startCheckout(
   try {
     const stripe = getStripe()
     const appUrl = getAppUrl()
-    const priceId = process.env.STRIPE_PRO_PRICE_ID
-
-    if (!priceId) {
-      throw new Error('STRIPE_PRO_PRICE_ID is not configured')
-    }
+    const priceId = currentProPriceId(process.env.STRIPE_PRO_PRICE_ID)
 
     const user = await getBillingUser(clerkUserId)
 
@@ -77,23 +76,9 @@ export async function startCheckout(
         status: 'all',
         limit: 100,
       })
-      const existingSubscription = subscriptions.data.find((subscription) =>
-        ['active', 'trialing', 'past_due', 'unpaid'].includes(subscription.status)
-      )
+      const existingSubscription = chooseProSubscription(subscriptions.data, recognizedProPriceIds(priceId)).active
 
       if (existingSubscription) {
-        const { error: adoptionError } = await supabaseAdmin
-          .from('users')
-          .update({
-            plan: 'pro',
-            stripe_subscription_id: existingSubscription.id,
-          })
-          .eq('id', user.id)
-
-        if (adoptionError) {
-          throw new Error('Unable to restore the existing subscription')
-        }
-
         checkoutUrl = await createPortalUrl(user.stripe_customer_id)
       }
     }
@@ -103,6 +88,11 @@ export async function startCheckout(
     }
 
     if (!checkoutUrl) {
+      const price = await stripe.prices.retrieve(priceId)
+      if (!price.active || price.currency !== 'gbp' || price.unit_amount !== PRO_MONTHLY_PRICE_GBP * 100 || price.recurring?.interval !== 'month') {
+        throw new Error('Configured Stripe price does not match the advertised monthly Pro price')
+      }
+
       let customerId = user.stripe_customer_id
 
       if (!customerId) {

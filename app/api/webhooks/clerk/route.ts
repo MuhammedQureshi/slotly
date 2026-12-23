@@ -2,9 +2,23 @@ import { Webhook } from 'svix'
 import { headers } from 'next/headers'
 import { supabaseAdmin } from '@/lib/supabase'
 import type { WebhookEvent } from '@clerk/nextjs/server'
+import { readRequestText, RequestBodyTooLargeError } from '@/lib/request-body'
 
 export async function POST(req: Request) {
-  const payload = await req.text()
+  const secret = process.env.CLERK_WEBHOOK_SECRET
+  if (!secret) {
+    console.error('Clerk webhook is missing its signing secret')
+    return new Response('Webhook is not configured', { status: 503 })
+  }
+
+  let payload: string
+  try {
+    payload = await readRequestText(req, 1024 * 1024)
+  } catch (error) {
+    return new Response(error instanceof RequestBodyTooLargeError ? 'Payload too large' : 'Invalid payload', {
+      status: error instanceof RequestBodyTooLargeError ? 413 : 400,
+    })
+  }
   const headersList = await headers()
 
   const svix_id = headersList.get('svix-id')
@@ -15,7 +29,7 @@ export async function POST(req: Request) {
     return new Response('Missing headers', { status: 400 })
   }
 
-  const wh = new Webhook(process.env.CLERK_WEBHOOK_SECRET!)
+  const wh = new Webhook(secret)
 
   let event: WebhookEvent
 

@@ -2,16 +2,12 @@
 
 import { useState } from "react"
 import { CalendarClock } from "lucide-react"
-import { getTimeOptions } from "@/lib/utils"
 import { Switch } from "../ui/switch"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Input } from '@/components/ui/input'
 import { Button } from "../ui/button"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
+import { TimePicker } from '@/components/ui/time-picker'
 import { saveAvailability } from "@/app/(dashboard)/my-page/actions"
 import { useToast } from "../ui/toast"
 
@@ -20,6 +16,8 @@ export type DayRule = {
   is_active: boolean
   start_time: string   // '09:00'
   end_time: string     // '17:00'
+  break_start?: string | null
+  break_end?: string | null
 }
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -42,6 +40,8 @@ function mergeAvailability(rules: DayRule[]) {
         ...rule,
         start_time: rule.start_time.slice(0, 5),
         end_time: rule.end_time.slice(0, 5),
+        break_start: rule.break_start?.slice(0, 5) ?? null,
+        break_end: rule.break_end?.slice(0, 5) ?? null,
       },
     ])
   )
@@ -59,10 +59,6 @@ export default function AvailabilityEditor({
   const [isSaving, setIsSaving] = useState(false)
   const { toast } = useToast()
 
-  const timeOptions = getTimeOptions()
-
-  // TODO: write a toggleDay function that flips is_active for a given day_of_week
-  // use the setDays + map pattern we just discussed
   function toggleDay(day_of_week: number) {
     setDays(currentDays => currentDays.map(day =>
         day.day_of_week === day_of_week ?
@@ -72,12 +68,10 @@ export default function AvailabilityEditor({
   }
 
 
-  // TODO: write an updateTime function that updates start_time or end_time
-  // it needs to know: which day, which field ('start_time' or 'end_time'), and the new value
-  function updateTime(day_of_week: number, field: 'start_time' | 'end_time', value: string) {
+  function updateTime(day_of_week: number, field: 'start_time' | 'end_time' | 'break_start' | 'break_end', value: string) {
     setDays(currentDays => currentDays.map(day =>
         day.day_of_week === day_of_week ?
-        { ...day, [field]: value } :
+        { ...day, [field]: field.startsWith('break_') ? (value || null) : value } :
             day
     ))
   }
@@ -102,7 +96,9 @@ export default function AvailabilityEditor({
 
       toast({
         title: 'Availability saved',
-        description: 'Your booking hours are now up to date.',
+        description: result?.conflicts
+          ? `${result.conflicts} existing appointment${result.conflicts === 1 ? '' : 's'} conflict with the new hours and remain booked.`
+          : 'Your booking hours are now up to date.',
       })
     } catch {
       toast({
@@ -116,75 +112,45 @@ export default function AvailabilityEditor({
   }
 
   return (
-    <section className="rounded-2xl border border-stone-200 bg-white shadow-sm">
-      <div className="flex items-start gap-3 border-b border-stone-200 p-5">
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-700">
-          <CalendarClock aria-hidden="true" className="size-4" />
-        </span>
-        <div>
-          <h2 className="text-base font-semibold text-stone-950">Weekly availability</h2>
-          <p className="mt-1 text-sm leading-5 text-stone-600">Set the hours customers can choose from.</p>
-        </div>
-      </div>
+    <Card className="gap-0 py-0">
+      <CardHeader className="border-b px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
+        <CardTitle className="flex items-center gap-2 text-lg"><CalendarClock aria-hidden="true" className="size-5 text-accent" /> Weekly availability</CardTitle>
+        <CardDescription>Choose your regular working hours. Switch off days when you are closed.</CardDescription>
+      </CardHeader>
 
-      <div className="divide-y divide-stone-100 px-5">
-        {days.map(day => (
-        <div key={day.day_of_week} className="py-4">
-          <div className="flex items-center justify-between gap-3">
-            <label htmlFor={`day-${day.day_of_week}`} className="text-sm font-medium text-stone-800">
-              {DAY_NAMES[day.day_of_week]}
-            </label>
-            <Switch id={`day-${day.day_of_week}`} checked={day.is_active} onCheckedChange={() => toggleDay(day.day_of_week)} />
-          </div>
-          {day.is_active ? (
-          // TODO: two selects for start_time and end_time
-          // each one maps over timeOptions
-          // onChange calls updateTime with the right field
-            <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-              <Select
-                value={day.start_time}
-                onValueChange={val => val && updateTime(day.day_of_week, 'start_time', val)}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Start Time" />
-                </SelectTrigger>
-                <SelectContent>
-                  {timeOptions.map(time => (
-                    <SelectItem key={time.value} value={time.value}>
-                      {time.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <span className="text-xs text-stone-400">to</span>
-              <Select
-                value={day.end_time}
-                onValueChange={val => val && updateTime(day.day_of_week, 'end_time', val)}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="End Time" />
-                </SelectTrigger>
-                <SelectContent>
-                  {timeOptions.map(time => (
-                    <SelectItem key={time.value} value={time.value}>
-                      {time.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+      <CardContent className="divide-y px-5 py-1 sm:px-6">
+        {[1, 2, 3, 4, 5, 6, 0].map(index => {
+        const day = days[index]
+        return <div key={day.day_of_week} className="py-4">
+          <div className="grid gap-3 sm:grid-cols-[minmax(9rem,1fr)_minmax(0,1.4fr)] sm:items-center">
+            <div className="flex items-center gap-3">
+              <Switch id={`day-${day.day_of_week}`} checked={day.is_active} onCheckedChange={() => toggleDay(day.day_of_week)} />
+              <Label htmlFor={`day-${day.day_of_week}`} className="font-semibold">{DAY_NAMES[day.day_of_week]}</Label>
+              {!day.is_active && <span className="ml-auto text-sm text-muted-foreground sm:hidden">Closed</span>}
             </div>
-          ) : (
-            <p className="mt-2 text-xs text-stone-400">Unavailable</p>
-          )}
+            {day.is_active ? <div className="grid grid-cols-2 gap-3 pl-11 sm:pl-0">
+              <div><Label htmlFor={`open-${index}`} className="mb-1 block text-xs text-muted-foreground">Opens</Label><Input id={`open-${index}`} aria-label={`${DAY_NAMES[index]} opens`} type="time" value={day.start_time} onChange={event => updateTime(index, 'start_time', event.target.value)} className="h-10 bg-background" /></div>
+              <div><Label htmlFor={`close-${index}`} className="mb-1 block text-xs text-muted-foreground">Closes</Label><Input id={`close-${index}`} aria-label={`${DAY_NAMES[index]} closes`} type="time" value={day.end_time} onChange={event => updateTime(index, 'end_time', event.target.value)} className="h-10 bg-background" /></div>
+            </div> : <p className="hidden text-sm text-muted-foreground sm:block">Closed</p>}
+          </div>
+          {day.is_active && <details className="group ml-11 mt-3 sm:ml-0">
+            <summary className="w-fit cursor-pointer list-none text-xs font-semibold text-accent hover:underline">{day.break_start && day.break_end ? `Break · ${day.break_start}–${day.break_end}` : 'Add a break'}</summary>
+            <div className="mt-3 grid gap-3 rounded-xl bg-secondary/50 p-3 sm:grid-cols-2">
+              <TimePicker label={`${DAY_NAMES[day.day_of_week]} break starts`} value={day.break_start ?? ''}
+                onValueChange={(value) => updateTime(day.day_of_week, 'break_start', value)} optional />
+              <TimePicker label={`${DAY_NAMES[day.day_of_week]} break ends`} value={day.break_end ?? ''}
+                onValueChange={(value) => updateTime(day.day_of_week, 'break_end', value)} optional />
+            </div>
+          </details>}
         </div>
-        ))}
-      </div>
+        })}
+      </CardContent>
 
-      <div className="border-t border-stone-200 bg-stone-50/70 p-5">
-        <Button className="w-full bg-stone-950 hover:bg-stone-800" disabled={isSaving} onClick={handleSave}>
+      <CardFooter className="justify-end bg-card px-5 py-4 sm:px-6">
+        <Button className="w-full sm:w-auto" disabled={isSaving} onClick={handleSave}>
           {isSaving ? 'Saving…' : 'Save availability'}
         </Button>
-      </div>
-    </section>
+      </CardFooter>
+    </Card>
   )
 }

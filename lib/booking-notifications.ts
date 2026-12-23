@@ -1,4 +1,5 @@
 import { sendBookingConfirmation, sendOwnerNotification } from '@/lib/email'
+import { getAppUrl } from '@/lib/app-url'
 import { supabaseAdmin } from '@/lib/supabase'
 
 type BookingNotification = {
@@ -21,8 +22,7 @@ export async function sendBookingNotifications(booking: BookingNotification) {
 
   if (pageError || !page) throw new Error('Unable to load booking email details')
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL
-  if (!appUrl) throw new Error('NEXT_PUBLIC_APP_URL is not configured')
+  const appUrl = getAppUrl()
 
   const timezone = page.timezone || 'Europe/London'
   const startsAt = new Date(booking.startsAt)

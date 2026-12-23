@@ -1,8 +1,10 @@
-import { fromZonedTime, toZonedTime } from 'date-fns-tz'
+import { formatInTimeZone, fromZonedTime, toZonedTime } from 'date-fns-tz'
 
 import { supabaseAdmin } from './supabase'
+import { latestBookableDate, overlapsWithBuffer } from './booking-rules'
 
 type ExistingBooking = {
+  id: string
   starts_at: string
   ends_at: string
 }
@@ -57,13 +59,12 @@ function nextCalendarDate(date: string): string {
 function slotOverlapsBooking(
   slotStart: Date,
   duration: number,
-  booking: ExistingBooking
+  booking: ExistingBooking,
+  buffer: number
 ): boolean {
   const slotEnd = new Date(slotStart.getTime() + duration * 60_000)
-  const bookingStart = new Date(booking.starts_at)
-  const bookingEnd = new Date(booking.ends_at)
-
-  return slotStart < bookingEnd && slotEnd > bookingStart
+  return overlapsWithBuffer(slotStart.getTime(), slotEnd.getTime(),
+    new Date(booking.starts_at).getTime(), new Date(booking.ends_at).getTime(), buffer)
 }
 
 export async function getAvailableSlots(
@@ -72,7 +73,9 @@ export async function getAvailableSlots(
   duration: number,
   timezone: string,
   buffer: number,
-  minNoticeHours: number
+  minNoticeHours: number,
+  excludeBookingId?: string,
+  maxDaysAhead?: number
 ): Promise<string[]> {
   assertValidInputs(date, duration, timezone, buffer, minNoticeHours)
 
@@ -81,17 +84,34 @@ export async function getAvailableSlots(
   const targetInstant = fromZonedTime(`${date}T12:00:00`, timezone)
   const dayOfWeek = toZonedTime(targetInstant, timezone).getDay()
 
-  const { data: rule, error: ruleError } = await supabaseAdmin
-    .from('availability_rules')
-    .select('is_active, start_time, end_time')
+  if (maxDaysAhead !== undefined && maxDaysAhead >= 0) {
+    const localToday = formatInTimeZone(new Date(), timezone, 'yyyy-MM-dd')
+    if (date > latestBookableDate(localToday, maxDaysAhead)) return []
+  }
+
+  const { data: override, error: overrideError } = await supabaseAdmin
+    .from('availability_overrides')
+    .select('is_active, start_time, end_time, break_start, break_end')
     .eq('booking_page_id', bookingPageId)
-    .eq('day_of_week', dayOfWeek)
+    .eq('date', date)
     .maybeSingle()
+
+  if (overrideError) throw new Error(`Could not load availability: ${overrideError.message}`)
+
+  const { data: weeklyRule, error: ruleError } = override
+    ? { data: null, error: null }
+    : await supabaseAdmin
+        .from('availability_rules')
+        .select('is_active, start_time, end_time, break_start, break_end')
+        .eq('booking_page_id', bookingPageId)
+        .eq('day_of_week', dayOfWeek)
+        .maybeSingle()
 
   if (ruleError) {
     throw new Error(`Could not load availability: ${ruleError.message}`)
   }
 
+  const rule = override ?? weeklyRule
   if (!rule || !rule.is_active) return []
 
   const { data: blocked, error: blockedError } = await supabaseAdmin
@@ -126,9 +146,9 @@ export async function getAvailableSlots(
   // Include bookings that cross midnight into the target date.
   const { data: existingBookings, error: bookingsError } = await supabaseAdmin
     .from('bookings')
-    .select('starts_at, ends_at')
+    .select('id, starts_at, ends_at')
     .eq('booking_page_id', bookingPageId)
-    .eq('status', 'confirmed')
+    .in('status', ['confirmed', 'completed', 'no_show'])
     .lt('starts_at', dayEnd.toISOString())
     .gt('ends_at', dayStart.toISOString())
 
@@ -136,16 +156,23 @@ export async function getAvailableSlots(
     throw new Error(`Could not load existing bookings: ${bookingsError.message}`)
   }
 
-  const bookings = (existingBookings ?? []) as ExistingBooking[]
+  const bookings = ((existingBookings ?? []) as ExistingBooking[]).filter(
+    (booking) => booking.id !== excludeBookingId
+  )
   const earliestAllowedStart = Date.now() + minNoticeHours * 60 * 60 * 1000
 
   return slots.filter((slot) => {
     const slotStart = new Date(slot)
     const isFarEnoughAhead = slotStart.getTime() >= earliestAllowedStart
     const overlapsBooking = bookings.some((booking) =>
-      slotOverlapsBooking(slotStart, duration, booking)
+      slotOverlapsBooking(slotStart, duration, booking, buffer)
     )
 
-    return isFarEnoughAhead && !overlapsBooking
+    const localMinutes = timeToMinutes(formatInTimeZone(slotStart, timezone, 'HH:mm'))
+    const overlapsBreak = rule.break_start && rule.break_end &&
+      localMinutes < timeToMinutes(rule.break_end) &&
+      localMinutes + duration > timeToMinutes(rule.break_start)
+
+    return isFarEnoughAhead && !overlapsBooking && !overlapsBreak
   })
 }

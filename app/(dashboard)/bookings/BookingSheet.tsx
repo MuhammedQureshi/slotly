@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import {
   CalendarDays,
   Clock3,
@@ -13,6 +14,9 @@ import {
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { DateTimeField } from '@/components/ui/date-picker'
+import { Textarea } from '@/components/ui/textarea'
+import { useToast } from '@/components/ui/toast'
 import {
   Dialog,
   DialogContent,
@@ -29,32 +33,26 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 
-import { cancelBooking } from './actions'
+import { cancelBooking, markBookingOutcome, rescheduleBookingAsOwner, savePrivateNotes } from './actions'
 import type { Booking } from './BookingsTable'
 
 type Props = {
   booking: Booking | null
   onClose: () => void
+  canWriteNotes: boolean
+  timezone: string
 }
 
-const dateFormatter = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-})
-
-const timeFormatter = new Intl.DateTimeFormat('en-GB', {
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-})
-
-function formatDate(date: string) {
-  return dateFormatter.format(new Date(date))
+function formatDate(date: string, timezone: string) {
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: timezone,
+  }).format(new Date(date))
 }
 
-function formatTime(date: string) {
-  return timeFormatter.format(new Date(date))
+function formatTime(date: string, timezone: string) {
+  return new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit', minute: '2-digit', hour12: false, timeZone: timezone,
+  }).format(new Date(date))
 }
 
 function formatPrice(pricePence: number | null) {
@@ -68,6 +66,10 @@ function getStatusClassName(status: string) {
       return 'border-emerald-200 bg-emerald-50 text-emerald-700'
     case 'cancelled':
       return 'border-red-200 bg-red-50 text-red-700'
+    case 'completed':
+      return 'border-blue-200 bg-blue-50 text-blue-700'
+    case 'no_show':
+      return 'border-amber-200 bg-amber-50 text-amber-700'
     case 'pending':
       return 'border-amber-200 bg-amber-50 text-amber-700'
     default:
@@ -82,43 +84,72 @@ function StatusBadge({ status }: { status: string }) {
       className={`capitalize ${getStatusClassName(status)}`}
     >
       <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-      {status}
+      {status.replaceAll('_', ' ')}
     </Badge>
   )
 }
 
-export default function BookingSheet({ booking, onClose }: Props) {
+export default function BookingSheet({ booking, onClose, canWriteNotes, timezone }: Props) {
+  const router = useRouter()
+  const { toast } = useToast()
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [isCancelling, setIsCancelling] = useState(false)
+  const [pendingAction, setPendingAction] = useState<string | null>(null)
+  const isCancelling = pendingAction === 'cancel'
   const [error, setError] = useState<string>()
+  const [noteMessage, setNoteMessage] = useState('')
+  const [rescheduleMessage, setRescheduleMessage] = useState('')
+  const [outcomeMessage, setOutcomeMessage] = useState('')
 
   const closeSheet = () => {
+    if (pendingAction) return
     setConfirmOpen(false)
     setError(undefined)
+    setNoteMessage('')
+    setRescheduleMessage('')
+    setOutcomeMessage('')
     onClose()
+  }
+
+  async function saveChange(
+    actionName: string,
+    action: () => Promise<{ error?: string; success?: boolean }>,
+    title: string,
+    setMessage: (message: string) => void,
+    close = false,
+  ) {
+    if (pendingAction) return
+    setPendingAction(actionName)
+    setMessage('')
+    try {
+      const result = await action()
+      if (result.error) {
+        setMessage(result.error)
+        toast({ title: 'Could not update booking', description: result.error, variant: 'error' })
+        return
+      }
+      toast({ title })
+      if (!close) setMessage(`${title}.`)
+      router.refresh()
+      if (close) {
+        setConfirmOpen(false)
+        setNoteMessage('')
+        setRescheduleMessage('')
+        setOutcomeMessage('')
+        onClose()
+      }
+    } catch {
+      const message = 'Unable to save this change. Please try again.'
+      setMessage(message)
+      toast({ title: 'Could not update booking', description: message, variant: 'error' })
+    } finally {
+      setPendingAction(null)
+    }
   }
 
   const handleCancel = async () => {
     if (!booking) return
-
-    setIsCancelling(true)
     setError(undefined)
-
-    try {
-      const result = await cancelBooking(booking.id)
-
-      if (result?.error) {
-        setError(result.error)
-        return
-      }
-
-      setConfirmOpen(false)
-      onClose()
-    } catch {
-      setError('Unable to cancel this booking. Please try again.')
-    } finally {
-      setIsCancelling(false)
-    }
+    await saveChange('cancel', () => cancelBooking(booking.id), 'Booking cancelled', setError, true)
   }
 
   return (
@@ -129,7 +160,7 @@ export default function BookingSheet({ booking, onClose }: Props) {
           if (!open) closeSheet()
         }}
       >
-        <SheetContent className="w-full gap-0 bg-white p-0 sm:max-w-md">
+        <SheetContent className="owner-app w-full gap-0 bg-white p-0 sm:max-w-md">
           <SheetHeader className="border-b border-slate-200 px-6 py-5">
             <p className="text-xs font-semibold tracking-[0.14em] text-amber-700 uppercase">
               Appointment
@@ -159,14 +190,14 @@ export default function BookingSheet({ booking, onClose }: Props) {
                     aria-hidden="true"
                     className="size-4 text-amber-700"
                   />
-                  {formatDate(booking.starts_at)}
+                  {formatDate(booking.starts_at, timezone)}
                 </div>
                 <div className="mt-2 flex items-center gap-2 text-sm text-slate-700">
                   <Clock3
                     aria-hidden="true"
                     className="size-4 text-amber-700"
                   />
-                  {formatTime(booking.starts_at)}–{formatTime(booking.ends_at)}
+                  {formatTime(booking.starts_at, timezone)}–{formatTime(booking.ends_at, timezone)}
                 </div>
               </div>
 
@@ -249,10 +280,50 @@ export default function BookingSheet({ booking, onClose }: Props) {
                 </div>
               </dl>
 
+              <div className="mt-6 border-t border-slate-200 pt-5">
+                <p className="text-sm font-semibold">Private barber notes</p>
+                {canWriteNotes ? <form key={booking.id} onSubmit={async (event) => {
+                  event.preventDefault()
+                  const notes = String(new FormData(event.currentTarget).get('private_notes') ?? '')
+                  await saveChange('notes', () => savePrivateNotes(booking.id, notes), 'Notes saved', setNoteMessage)
+                }}>
+                  <Textarea aria-label="Private barber notes" name="private_notes" defaultValue={booking.private_notes ?? ''} maxLength={2000}
+                    className="mt-2 min-h-24" />
+                  <Button type="submit" disabled={!!pendingAction} className="mt-2">{pendingAction === 'notes' ? 'Saving…' : 'Save notes'}</Button>
+                  {noteMessage && <p role="status" className="mt-2 text-xs">{noteMessage}</p>}
+                </form> : <p className="mt-2 whitespace-pre-wrap text-sm text-stone-600">
+                  {booking.private_notes || 'Upgrade to Pro to add private notes.'}
+                </p>}
+              </div>
+
               {booking.status.toLowerCase() === 'confirmed' ? (
                 <div className="mt-8 border-t border-slate-200 pt-6">
+                  <form onSubmit={async (event) => {
+                    event.preventDefault()
+                    const value = String(new FormData(event.currentTarget).get('starts_at') ?? '')
+                    if (!value) { setRescheduleMessage('Choose a date and time.'); return }
+                    await saveChange('reschedule', () => rescheduleBookingAsOwner(booking.id, value), 'Appointment moved', setRescheduleMessage, true)
+                  }} className="mb-5">
+                    <p className="mb-3 text-sm font-medium">Move appointment</p>
+                    <DateTimeField name="starts_at" timezone={timezone} />
+                    <Button type="submit" disabled={!!pendingAction} className="mt-3">{pendingAction === 'reschedule' ? 'Saving…' : 'Save new time'}</Button>
+                    {rescheduleMessage && <p role="status" className="mt-2 text-sm text-muted-foreground">{rescheduleMessage}</p>}
+                  </form>
+                  {new Date(booking.starts_at) <= new Date() && <div className="mb-5 space-y-2">
+                    <p className="text-sm font-medium">Appointment outcome</p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="outline" disabled={!!pendingAction} onClick={() =>
+                        saveChange('completed', () => markBookingOutcome(booking.id, 'completed'), 'Marked completed', setOutcomeMessage, true)
+                      }>{pendingAction === 'completed' ? 'Saving…' : 'Mark completed'}</Button>
+                      <Button variant="outline" disabled={!!pendingAction} onClick={() =>
+                        saveChange('no_show', () => markBookingOutcome(booking.id, 'no_show'), 'Marked no-show', setOutcomeMessage, true)
+                      }>{pendingAction === 'no_show' ? 'Saving…' : 'Mark no-show'}</Button>
+                    </div>
+                    {outcomeMessage && <p role="status" className="text-sm text-muted-foreground">{outcomeMessage}</p>}
+                  </div>}
                   <Button
                     variant="destructive"
+                    disabled={!!pendingAction}
                     className="h-10 w-full"
                     onClick={() => {
                       setError(undefined)
@@ -277,7 +348,7 @@ export default function BookingSheet({ booking, onClose }: Props) {
           }
         }}
       >
-        <DialogContent className="p-5 sm:max-w-md">
+        <DialogContent className="owner-app p-5 sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold text-slate-950">
               Cancel this booking?

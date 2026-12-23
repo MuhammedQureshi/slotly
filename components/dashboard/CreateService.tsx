@@ -28,15 +28,15 @@ export default function CreateServiceSheet({
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
         render={
-          <Button size="lg" className="w-fit justify-center bg-stone-950 px-4 hover:bg-stone-800">
+          <Button size="lg" className="w-fit justify-center px-4">
             <CirclePlus aria-hidden="true" className="size-4" />
             Add service
           </Button>
         }
       />
 
-      <SheetContent className="sm:max-w-lg">
-        <SheetHeader className="border-b border-stone-200 px-6 py-5">
+      <SheetContent className="owner-app sm:max-w-lg">
+        <SheetHeader className="border-b border-border px-6 py-5">
           <SheetTitle className="text-lg font-semibold">Create service</SheetTitle>
           <SheetDescription>Add a bookable option to your public page.</SheetDescription>
         </SheetHeader>

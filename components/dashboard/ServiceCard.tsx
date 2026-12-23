@@ -19,8 +19,9 @@ import {
 } from '@/components/ui/dialog'
 
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import ServiceForm from './ServiceForm'
-import { Clock, Pencil, Trash2 } from 'lucide-react'
+import { Clock, Pencil, Scissors, Trash2 } from 'lucide-react'
 import { useToast } from '@/components/ui/toast'
 
 type Service = {
@@ -81,36 +82,20 @@ export default function ServiceCard({
       : `£${(service.price_pence / 100).toFixed(2)}`
 
   return (
-    <article className="group flex h-full flex-col rounded-2xl border border-stone-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6">
-      <div className="flex flex-1 items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h2 className="truncate text-lg font-semibold tracking-tight text-stone-950">
-            {service.name}
-          </h2>
-
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-600">
-              <Clock aria-hidden="true" className="size-3.5" />
-              {service.duration_minutes} min
-            </span>
-
-            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
-              {formattedPrice}
-            </span>
-          </div>
-
-          {service.description && (
-            <p className="mt-4 line-clamp-3 text-sm leading-6 text-stone-600">
-              {service.description}
-            </p>
-          )}
+    <Card className="h-full gap-0 py-0">
+      <CardContent className="flex flex-1 gap-4 p-5 sm:p-6">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent"><Scissors aria-hidden="true" className="size-5" /></span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3"><h2 className="truncate text-lg font-bold text-foreground">{service.name}</h2><span className="shrink-0 text-base font-bold tabular-nums">{formattedPrice}</span></div>
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground"><Clock aria-hidden="true" className="size-4" />{service.duration_minutes} minutes</p>
+          {service.description && <p className="mt-3 line-clamp-2 text-sm leading-6 text-muted-foreground">{service.description}</p>}
         </div>
-      </div>
+      </CardContent>
 
-      <div className="mt-6 flex items-center gap-2 border-t border-stone-100 pt-4">
+      <CardFooter className="mt-auto gap-2 bg-card px-5 py-3 sm:px-6">
         <Button
           variant="outline"
-          className="flex-1 border-stone-200"
+          className="flex-1 border-border"
           onClick={() => setIsEditOpen(true)}
         >
           <Pencil aria-hidden="true" />
@@ -121,8 +106,8 @@ export default function ServiceCard({
             open={isEditOpen}
             onOpenChange={setIsEditOpen}
           >
-            <SheetContent className="sm:max-w-lg">
-              <SheetHeader className="border-b border-stone-200 px-6 py-5">
+            <SheetContent className="owner-app sm:max-w-lg">
+              <SheetHeader className="border-b border-border px-6 py-5">
                 <SheetTitle className="text-lg font-semibold">
                   Edit {service.name}
                 </SheetTitle>
@@ -166,7 +151,7 @@ export default function ServiceCard({
               onOpenChange={setIsDeleteOpen}
           >
 
-            <DialogContent>
+            <DialogContent className="owner-app">
               <DialogHeader>
                 <DialogTitle>
                   Delete Service?
@@ -195,7 +180,7 @@ export default function ServiceCard({
               </DialogFooter>
             </DialogContent>
           </Dialog>
-      </div>
-    </article>
+      </CardFooter>
+    </Card>
   )
 }
