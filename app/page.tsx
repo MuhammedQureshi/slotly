@@ -1,131 +1,33 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
 import {
   ArrowRight,
-  BellRing,
   CalendarCheck2,
-  CalendarClock,
-  CalendarX2,
   Check,
   Clock3,
-  Globe,
   Link2,
-  MailCheck,
-  MessageCircle,
-  MessageCircleOff,
-  Palette,
-  PoundSterling,
   Scissors,
-  ShieldCheck,
-  UsersRound,
 } from 'lucide-react'
 
 import { FaqSection } from '@/components/landing/FaqSection'
-import { HeroBookingMockup } from '@/components/landing/HeroBookingMockup'
+import { CopyLinkPill, FeatureBento } from '@/components/landing/FeatureBento'
+import { HeroLiveDemo } from '@/components/landing/HeroLiveDemo'
 import { Navbar } from '@/components/landing/Navbar'
 import { ProPricingCta } from '@/components/landing/PricingCta'
-import { ProductShowcase } from '@/components/landing/ProductShowcase'
-import barberCraftPhoto from '@/public/images/barber-craft.jpg'
+import { CookieNotice } from '@/components/legal/CookieNotice'
 
 export const metadata: Metadata = {
-  title: 'Slotly — Online Booking Pages Built for Independent Barbers',
+  title: 'Slotly — Online booking pages for independent barbers',
   description:
     'Stop taking bookings through Instagram DMs. Create your free barber booking page in 60 seconds and let clients book haircuts online 24/7.',
 }
 
 const PAIN_POINTS = [
-  {
-    title: 'Constant "Are you free tomorrow?" messages',
-    description:
-      'Replying to the same availability questions between clients and late in the evening.',
-  },
-  {
-    title: 'Back-and-forth DMs just to lock in one slot',
-    description:
-      'Offering a time, waiting for a reply, and having to re-explain what is still open.',
-  },
-  {
-    title: 'Missed bookings while you are cutting hair',
-    description:
-      'When your hands are busy mid-fade, slow replies mean customers book somewhere else.',
-  },
-  {
-    title: 'Forgetting slots or chasing confirmations manually',
-    description:
-      'Relying on screenshots and memory across Instagram, WhatsApp and texts leaves room for mix-ups.',
-  },
-  {
-    title: 'No single organised place for your appointments',
-    description:
-      'Scrolling through old chat threads just to find a client’s haircut choice, time or phone number.',
-  },
-] as const
-
-const FEATURES = [
-  {
-    icon: Globe,
-    title: 'Online booking page',
-    description:
-      'Get your own clean booking link ready for your Instagram bio, story stickers, WhatsApp and Google profile.',
-    pro: false,
-  },
-  {
-    icon: Scissors,
-    title: 'Custom barber services & prices',
-    description:
-      'Set up every cut with its own duration and price — from Skin Fade (£20) and Haircut (£18) to Haircut & Beard (£28) and Beard Trim (£12).',
-    pro: false,
-  },
-  {
-    icon: CalendarClock,
-    title: 'Availability & appointment management',
-    description:
-      'Choose the exact days and hours you cut. Booked slots close automatically so you never get double-booked.',
-    pro: false,
-  },
-  {
-    icon: MailCheck,
-    title: 'Customer & owner confirmations',
-    description:
-      'Customers receive an automatic booking confirmation email and you get an instant notification with the full appointment details.',
-    pro: false,
-  },
-  {
-    icon: CalendarX2,
-    title: 'Customer cancellation links',
-    description:
-      'Every confirmation email includes a secure link so clients can cancel without messaging you — freeing the slot right back up.',
-    pro: false,
-  },
-  {
-    icon: BellRing,
-    title: 'Automatic email reminders',
-    description:
-      'Send automatic email reminders before upcoming cuts so clients turn up on time and you deal with fewer no-shows.',
-    pro: true,
-  },
-  {
-    icon: UsersRound,
-    title: 'Customer history & notes',
-    description:
-      'Keep track of every client’s past visits, contact details and haircut notes — so you always remember how they like their fade.',
-    pro: true,
-  },
-  {
-    icon: PoundSterling,
-    title: 'Booking statistics & service value',
-    description:
-      'See your monthly bookings, trends and total service value at a glance so you know how your barber business is performing.',
-    pro: true,
-  },
-  {
-    icon: Palette,
-    title: 'Custom logo, colours & branding',
-    description:
-      'Make your booking page match your barber brand with your own logo, accent colours and personal look.',
-    pro: true,
-  },
+  'Answering "Are you free tomorrow?" between cuts and late at night',
+  'Going back and forth in DMs just to agree on one open slot',
+  'Missing booking messages while clippers are in your hand',
+  'Forgetting appointments or manually chasing reminders',
+  'Having no organised place for customer bookings and notes',
 ] as const
 
 const FREE_PLAN_ITEMS = [
@@ -148,194 +50,148 @@ const PRO_PLAN_ITEMS = [
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-950">
+    <div className="min-h-screen bg-background font-body text-foreground">
       <Navbar />
 
       <main>
-        {/* 1. HERO SECTION */}
-        <section className="relative overflow-hidden bg-stone-950 text-white">
-          {/* Subtle architectural grid & warm understated spotlight */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_78%)]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-24 right-0 size-[28rem] rounded-full bg-amber-400/10 blur-3xl"
-          />
-
-          <div className="relative mx-auto grid max-w-6xl gap-12 px-5 pb-16 pt-12 sm:px-8 sm:pb-24 sm:pt-16 lg:grid-cols-[1.06fr_0.94fr] lg:items-center lg:gap-14 lg:pb-28 lg:pt-20">
-            <div className="min-w-0">
-              <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/25 bg-amber-400/10 px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.14em] text-amber-300 uppercase">
-                <Scissors aria-hidden="true" className="size-3.5" />
+        {/* 1. HERO + LIVE CONNECTED DEMO */}
+        <section className="px-5 pb-20 pt-14 sm:px-8 sm:pb-28 sm:pt-20">
+          <div className="mx-auto max-w-6xl">
+            <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
+              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary/60 px-3.5 py-1 text-xs font-medium text-muted-foreground">
+                <Scissors aria-hidden="true" className="size-3.5 text-foreground" />
                 Built for independent barbers
               </div>
 
-              <h1 className="mt-6 text-4xl font-semibold leading-[1.04] tracking-[-0.04em] text-white sm:text-5xl lg:text-[3.75rem]">
-                Stop taking bookings through Instagram DMs.
+              <h1 className="mt-6 font-display text-[2.85rem] leading-[0.96] tracking-[-0.025em] text-foreground sm:text-6xl lg:text-[4.85rem]">
+                Stop taking bookings through{' '}
+                <span className="italic">Instagram DMs.</span>
               </h1>
 
-              <p className="mt-6 max-w-xl text-base leading-7 text-stone-300 sm:text-lg sm:leading-8">
+              <p className="mt-5 max-w-[590px] text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
                 Give your barber business its own online booking page. Customers
                 choose their haircut, pick an available time and book themselves
                 — even while you&apos;re busy cutting.
               </p>
 
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="mt-7 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
                 <Link
                   href="/sign-up"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-amber-400 px-6 text-sm font-semibold text-stone-950 shadow-sm transition hover:bg-amber-300"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition hover:opacity-90 sm:w-auto"
                 >
                   Create your free booking page
                   <ArrowRight aria-hidden="true" className="size-4" />
                 </Link>
                 <a
                   href="#how-it-works"
-                  className="inline-flex h-12 items-center justify-center rounded-xl border border-stone-700 bg-stone-900/70 px-6 text-sm font-semibold text-stone-100 transition hover:border-stone-500 hover:bg-stone-900"
+                  className="inline-flex h-11 w-full items-center justify-center rounded-full border border-border bg-background px-6 text-sm font-medium text-foreground transition hover:bg-secondary sm:w-auto"
                 >
                   See how it works
                 </a>
               </div>
 
-              <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-stone-400 sm:text-sm">
-                <span className="inline-flex items-center gap-1.5">
-                  <Check aria-hidden="true" className="size-4 text-amber-400" />
-                  Free to get started
-                </span>
-                <span aria-hidden="true" className="text-stone-600">
-                  ·
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Check aria-hidden="true" className="size-4 text-amber-400" />
-                  No card required
-                </span>
-                <span aria-hidden="true" className="text-stone-600">
-                  ·
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Check aria-hidden="true" className="size-4 text-amber-400" />
-                  Ready in 60 seconds
-                </span>
+              <p className="mt-5 text-xs text-muted-foreground">
+                Free to get started · No card required · Ready in 60 seconds
               </p>
             </div>
 
-            <HeroBookingMockup />
+            <div className="mt-12 sm:mt-16">
+              <HeroLiveDemo />
+            </div>
           </div>
         </section>
 
-        {/* 2. THE PROBLEM SECTION */}
-        <section id="problem" className="border-b border-stone-200 bg-stone-50 py-20 sm:py-24">
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <div className="grid gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
+        {/* 2. THE PROBLEM */}
+        <section
+          id="problem"
+          className="border-y border-border bg-secondary/45 px-5 py-20 sm:px-8 sm:py-28"
+        >
+          <div className="mx-auto max-w-6xl">
+            <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
               <div className="min-w-0">
-                <p className="text-xs font-semibold tracking-[0.16em] text-amber-700 uppercase">
+                <p className="text-xs font-semibold tracking-[0.16em] text-accent uppercase">
                   The problem
                 </p>
-                <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-stone-950 sm:text-4xl">
-                  Still managing bookings through Instagram?
+                <h2 className="mt-3 font-display text-4xl leading-[1.02] tracking-tight text-foreground sm:text-5xl">
+                  Still managing bookings{' '}
+                  <span className="italic">through Instagram?</span>
                 </h2>
-                <p className="mt-4 max-w-xl text-base leading-7 text-stone-600">
+                <p className="mt-4 max-w-lg text-base leading-7 text-muted-foreground">
                   Instagram and WhatsApp are great for showing your cuts — not
-                  for running your diary. Every haircut shouldn&apos;t take ten
-                  messages to book.
+                  for running your diary.
                 </p>
 
-                <ul className="mt-8 space-y-4">
+                <ul className="mt-8 divide-y divide-border border-y border-border">
                   {PAIN_POINTS.map((point) => (
                     <li
-                      key={point.title}
-                      className="flex items-start gap-3.5 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-2xs"
+                      key={point}
+                      className="flex items-start gap-3 py-3.5 text-sm leading-6 text-foreground sm:text-[15px]"
                     >
-                      <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-stone-100 text-stone-700">
-                        <MessageCircleOff aria-hidden="true" className="size-4" />
-                      </span>
-                      <div>
-                        <p className="text-sm font-semibold text-stone-950 sm:text-base">
-                          {point.title}
-                        </p>
-                        <p className="mt-1 text-sm leading-6 text-stone-600">
-                          {point.description}
-                        </p>
-                      </div>
+                      <span
+                        aria-hidden="true"
+                        className="mt-2.5 size-1.5 shrink-0 rounded-full bg-muted-foreground/60"
+                      />
+                      <span>{point}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              {/* Relatable DM chaos vs Slotly link comparison */}
-              <div className="min-w-0 space-y-4">
-                <div className="overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm">
-                  <div className="flex items-center justify-between border-b border-stone-200 bg-stone-50/80 px-5 py-3.5">
-                    <div className="flex items-center gap-2.5">
-                      <span className="grid size-8 place-items-center rounded-full bg-stone-900 text-white">
-                        <MessageCircle aria-hidden="true" className="size-4" />
-                      </span>
-                      <div>
-                        <p className="text-sm font-semibold text-stone-950">
-                          Direct messages
-                        </p>
-                        <p className="text-xs text-stone-500">
-                          11 unread requests while cutting
-                        </p>
-                      </div>
-                    </div>
-                    <span className="rounded-full bg-red-50 px-2.5 py-1 text-[11px] font-semibold text-red-700">
-                      The old way
+              {/* Clean before/after contrast artifact */}
+              <div className="min-w-0 space-y-3">
+                <div className="rounded-2xl border border-border bg-background p-5">
+                  <div className="flex items-center justify-between border-b border-border pb-3">
+                    <span className="text-xs font-medium text-foreground">
+                      Instagram DMs
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      11 unread while cutting
                     </span>
                   </div>
-
-                  <div className="space-y-3 p-5 text-sm">
-                    <div className="flex flex-col items-start">
-                      <span className="rounded-2xl rounded-tl-sm bg-stone-100 px-3.5 py-2.5 text-stone-800">
-                        Yo bro u free tomorrow for a skin fade?
-                      </span>
-                      <span className="mt-1 text-[11px] text-stone-400">
-                        11:14 · Seen 48m later
-                      </span>
+                  <div className="mt-4 space-y-2.5 text-xs">
+                    <div className="max-w-[82%] rounded-2xl rounded-tl-sm bg-secondary px-3.5 py-2 text-foreground">
+                      Hey mate, free tomorrow afternoon for a skin fade?
                     </div>
-
-                    <div className="flex flex-col items-end">
-                      <span className="rounded-2xl rounded-tr-sm bg-stone-900 px-3.5 py-2.5 text-stone-100">
-                        Got 13:30 or 16:00 left mate
-                      </span>
-                      <span className="mt-1 text-[11px] text-stone-400">12:02</span>
+                    <div className="ml-auto max-w-[78%] rounded-2xl rounded-tr-sm bg-primary px-3.5 py-2 text-primary-foreground">
+                      Got 13:30 or 16:00 left
                     </div>
-
-                    <div className="flex flex-col items-start">
-                      <span className="rounded-2xl rounded-tl-sm bg-stone-100 px-3.5 py-2.5 text-stone-800">
-                        Can I take 16:00? Actually can we add a beard trim too?
-                      </span>
-                      <span className="mt-1 text-[11px] text-stone-400">13:25</span>
+                    <div className="max-w-[82%] rounded-2xl rounded-tl-sm bg-secondary px-3.5 py-2 text-foreground">
+                      Can I take 16:00 + beard trim?
                     </div>
-
-                    <div className="flex flex-col items-end">
-                      <span className="rounded-2xl rounded-tr-sm bg-stone-900 px-3.5 py-2.5 text-stone-100">
-                        Sorry someone just took 16:00 on WhatsApp 😅 Friday 11:00?
-                      </span>
-                      <span className="mt-1 text-[11px] text-stone-400">14:10</span>
+                    <div className="ml-auto max-w-[82%] rounded-2xl rounded-tr-sm bg-primary px-3.5 py-2 text-primary-foreground">
+                      Sorry someone just took 16:00 on WhatsApp — Friday 11:00?
                     </div>
                   </div>
                 </div>
 
-                {/* Clean Slotly contrast card */}
-                <div className="rounded-3xl border border-stone-800 bg-stone-950 p-5 text-white shadow-lg">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-300">
-                      <CalendarCheck2 aria-hidden="true" className="size-3.5" />
+                <div className="rounded-2xl border border-border bg-background p-5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <span className="grid size-8 place-items-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+                        KC
+                      </span>
+                      <div>
+                        <p className="text-xs font-semibold text-foreground">
+                          @kierancuts
+                        </p>
+                        <p className="text-[11px] text-muted-foreground">
+                          Bio link · Book 24/7
+                        </p>
+                      </div>
+                    </div>
+                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
                       With Slotly
                     </span>
-                    <span className="text-xs text-stone-400">Zero back-and-forth</span>
                   </div>
-                  <p className="mt-3 text-sm leading-6 text-stone-200">
-                    Put one link in your Instagram bio. Clients see your real
-                    open times, pick their cut and book themselves in seconds.
-                  </p>
-                  <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-stone-800 bg-stone-900 px-3.5 py-2.5">
-                    <span className="truncate font-mono text-xs text-amber-300">
-                      slotlyapp.uk/book/kieran-cuts
+                  <div className="mt-3.5 flex items-center justify-between gap-2 rounded-lg border border-border bg-secondary/50 px-3 py-2 text-xs">
+                    <span className="flex min-w-0 items-center gap-1.5 font-mono text-[11px] text-accent">
+                      <Link2 aria-hidden="true" className="size-3.5 shrink-0" />
+                      <span className="truncate">
+                        slotlyapp.uk/book/kieran-cuts
+                      </span>
                     </span>
-                    <span className="shrink-0 rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
-                      24/7 booking
+                    <span className="shrink-0 text-[11px] text-muted-foreground">
+                      Zero DMs
                     </span>
                   </div>
                 </div>
@@ -345,473 +201,360 @@ export default function Home() {
         </section>
 
         {/* 3. HOW SLOTLY WORKS */}
-        <section id="how-it-works" className="border-b border-stone-200 bg-white py-20 sm:py-24">
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <div className="max-w-2xl">
-              <p className="text-xs font-semibold tracking-[0.16em] text-amber-700 uppercase">
-                How Slotly works
+        <section id="how-it-works" className="px-5 py-20 sm:px-8 sm:py-28">
+          <div className="mx-auto max-w-6xl">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-semibold tracking-[0.16em] text-accent uppercase">
+                How it works
               </p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-stone-950 sm:text-4xl">
-                From Instagram DM chaos to organised bookings.
+              <h2 className="mt-3 font-display text-4xl leading-[1.02] tracking-tight text-foreground sm:text-5xl">
+                From Instagram DM chaos to{' '}
+                <span className="italic">organised bookings.</span>
               </h2>
-              <p className="mt-4 text-base leading-7 text-stone-600">
-                No complicated setup or training required. Go live in around 60
-                seconds and start sending clients straight to your link.
+              <p className="mt-4 text-base leading-7 text-muted-foreground">
+                Set up your page in around 60 seconds and let clients book their
+                own cuts.
               </p>
             </div>
 
-            <div className="mt-12 grid gap-6 lg:grid-cols-3">
+            <div className="mt-14 grid divide-y divide-border overflow-hidden rounded-2xl border border-border bg-background md:grid-cols-3 md:divide-x md:divide-y-0">
               {/* Step 1 */}
-              <article className="flex min-w-0 flex-col rounded-3xl border border-stone-200 bg-stone-50/80 p-6">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex h-8 items-center rounded-full bg-stone-950 px-3 font-mono text-xs font-semibold text-amber-400">
-                    STEP 01
+              <div className="flex min-w-0 flex-col justify-between p-6 sm:p-7">
+                <div>
+                  <span className="font-mono text-xs font-medium text-accent">
+                    01
                   </span>
-                  <Scissors aria-hidden="true" className="size-5 text-stone-400" />
+                  <h3 className="mt-4 text-lg font-semibold tracking-tight text-foreground">
+                    Create your booking page
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                    Add your barber services, prices and availability in under a
+                    minute.
+                  </p>
                 </div>
-                <h3 className="mt-5 text-xl font-semibold tracking-tight text-stone-950">
-                  Create your booking page
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-stone-600">
-                  Add your barbershop name, services, prices, appointment
-                  lengths and weekly working hours.
-                </p>
 
-                {/* Mini visual */}
-                <div className="mt-6 space-y-2 rounded-2xl border border-stone-200 bg-white p-3.5 text-xs shadow-2xs">
-                  <div className="flex items-center justify-between rounded-lg bg-stone-50 px-3 py-2">
-                    <span className="font-medium text-stone-900">Skin Fade</span>
-                    <span className="font-semibold tabular-nums text-stone-700">
+                <div className="mt-6 space-y-1.5 rounded-xl border border-border bg-secondary/40 p-3 text-xs">
+                  <div className="flex items-center justify-between rounded-md bg-background px-2.5 py-1.5">
+                    <span className="font-medium text-foreground">
+                      Skin Fade
+                    </span>
+                    <span className="tabular-nums text-muted-foreground">
                       45m · £20
                     </span>
                   </div>
-                  <div className="flex items-center justify-between rounded-lg bg-stone-50 px-3 py-2">
-                    <span className="font-medium text-stone-900">
+                  <div className="flex items-center justify-between rounded-md bg-background px-2.5 py-1.5">
+                    <span className="font-medium text-foreground">
                       Haircut &amp; Beard
                     </span>
-                    <span className="font-semibold tabular-nums text-stone-700">
+                    <span className="tabular-nums text-muted-foreground">
                       60m · £28
                     </span>
                   </div>
-                  <div className="flex items-center justify-between px-1 pt-1 text-[11px] text-stone-500">
-                    <span>Tue – Sat</span>
-                    <span className="font-medium text-emerald-700">
-                      09:00 – 18:00
-                    </span>
-                  </div>
                 </div>
-              </article>
+              </div>
 
               {/* Step 2 */}
-              <article className="flex min-w-0 flex-col rounded-3xl border border-stone-200 bg-stone-50/80 p-6">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex h-8 items-center rounded-full bg-stone-950 px-3 font-mono text-xs font-semibold text-amber-400">
-                    STEP 02
+              <div className="flex min-w-0 flex-col justify-between p-6 sm:p-7">
+                <div>
+                  <span className="font-mono text-xs font-medium text-accent">
+                    02
                   </span>
-                  <Link2 aria-hidden="true" className="size-5 text-stone-400" />
-                </div>
-                <h3 className="mt-5 text-xl font-semibold tracking-tight text-stone-950">
-                  Share your link
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-stone-600">
-                  Put your Slotly link in your Instagram bio, story links,
-                  WhatsApp or anywhere customers find you.
-                </p>
-
-                {/* Mini visual: Instagram bio snippet */}
-                <div className="mt-6 rounded-2xl border border-stone-200 bg-white p-4 text-xs shadow-2xs">
-                  <div className="flex items-center gap-2.5">
-                    <span className="grid size-9 place-items-center rounded-full bg-stone-950 font-semibold text-amber-400">
-                      KC
-                    </span>
-                    <div>
-                      <p className="font-semibold text-stone-950">@kierancuts</p>
-                      <p className="text-[11px] text-stone-500">
-                        Independent Barber · Manchester
-                      </p>
-                    </div>
-                  </div>
-                  <p className="mt-3 text-stone-700">
-                    Fades, trims &amp; beard work. Book online below:
+                  <h3 className="mt-4 text-lg font-semibold tracking-tight text-foreground">
+                    Share your link
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                    Put it in your Instagram bio, WhatsApp or anywhere customers
+                    find you.
                   </p>
-                  <div className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 font-mono text-[11px] font-medium text-amber-900">
-                    <Link2 aria-hidden="true" className="size-3 shrink-0" />
-                    <span className="truncate">slotlyapp.uk/book/kieran-cuts</span>
-                  </div>
                 </div>
-              </article>
+
+                <div>
+                  <CopyLinkPill />
+                  <p className="mt-2 text-[11px] text-muted-foreground">
+                    Works in any mobile browser — no app download required.
+                  </p>
+                </div>
+              </div>
 
               {/* Step 3 */}
-              <article className="flex min-w-0 flex-col rounded-3xl border border-stone-200 bg-stone-50/80 p-6">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex h-8 items-center rounded-full bg-stone-950 px-3 font-mono text-xs font-semibold text-amber-400">
-                    STEP 03
+              <div className="flex min-w-0 flex-col justify-between p-6 sm:p-7">
+                <div>
+                  <span className="font-mono text-xs font-medium text-accent">
+                    03
                   </span>
-                  <BellRing aria-hidden="true" className="size-5 text-stone-400" />
+                  <h3 className="mt-4 text-lg font-semibold tracking-tight text-foreground">
+                    Get booked automatically
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                    Customers select their service and open time slot. You
+                    receive booking notifications automatically.
+                  </p>
                 </div>
-                <h3 className="mt-5 text-xl font-semibold tracking-tight text-stone-950">
-                  Get booked automatically
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-stone-600">
-                  Customers select their service and available appointment time.
-                  You receive booking notifications automatically.
-                </p>
 
-                {/* Mini visual: instant booking confirmation */}
-                <div className="mt-6 space-y-2.5 rounded-2xl border border-stone-200 bg-white p-4 text-xs shadow-2xs">
+                <div className="mt-6 rounded-xl border border-border bg-secondary/40 p-3 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
                       <CalendarCheck2 aria-hidden="true" className="size-3.5" />
                       Confirmed
                     </span>
-                    <span className="text-[11px] text-stone-400">Email sent</span>
-                  </div>
-                  <div className="rounded-xl bg-stone-50 p-3">
-                    <p className="font-semibold text-stone-950">
-                      Marcus Reid · Haircut &amp; Beard
-                    </p>
-                    <p className="mt-1 flex items-center gap-1.5 text-stone-600">
-                      <Clock3 aria-hidden="true" className="size-3.5 text-amber-600" />
-                      Friday at 11:00 · £28.00
-                    </p>
-                  </div>
-                </div>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. PRODUCT DEMONSTRATION */}
-        <section id="preview" className="bg-stone-950 py-20 text-white sm:py-24">
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="text-xs font-semibold tracking-[0.16em] text-amber-400 uppercase">
-                Product preview
-              </p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-white sm:text-4xl">
-                A clean booking page for clients. A clear diary for you.
-              </h2>
-              <p className="mt-4 text-base leading-7 text-stone-400">
-                Try the interactive preview below to see how customers pick a
-                haircut and time, and how your upcoming bookings look inside
-                Slotly.
-              </p>
-            </div>
-
-            <div className="mt-10">
-              <ProductShowcase />
-            </div>
-          </div>
-        </section>
-
-        {/* 5. FEATURES SECTION */}
-        <section id="features" className="border-b border-stone-200 bg-stone-50 py-20 sm:py-24">
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-              <div className="max-w-2xl">
-                <p className="text-xs font-semibold tracking-[0.16em] text-amber-700 uppercase">
-                  Features
-                </p>
-                <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-stone-950 sm:text-4xl">
-                  Everything you need to manage your barber bookings.
-                </h2>
-                <p className="mt-4 text-base leading-7 text-stone-600">
-                  Built to replace messy DMs without weighing you down with
-                  complicated salon software you&apos;ll never touch.
-                </p>
-              </div>
-              <Link
-                href="/sign-up"
-                className="inline-flex h-11 w-fit items-center gap-2 rounded-xl bg-stone-950 px-5 text-sm font-semibold text-white transition hover:bg-stone-800"
-              >
-                Try it free
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
-            </div>
-
-            <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {FEATURES.map(({ icon: Icon, title, description, pro }) => (
-                <div
-                  key={title}
-                  className="flex flex-col rounded-2xl border border-stone-200 bg-white p-6 shadow-2xs transition hover:border-stone-300"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="grid size-10 place-items-center rounded-xl bg-amber-50 text-amber-700">
-                      <Icon aria-hidden="true" className="size-5" />
+                    <span className="text-[10px] text-muted-foreground">
+                      Email sent
                     </span>
-                    {pro && (
-                      <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                        Pro
-                      </span>
-                    )}
                   </div>
-                  <h3 className="mt-5 text-base font-semibold text-stone-950">
-                    {title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-stone-600">
-                    {description}
+                  <p className="mt-2 font-medium text-foreground">
+                    Jordan Lee · Skin Fade (£20)
+                  </p>
+                  <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <Clock3 aria-hidden="true" className="size-3" />
+                    Tomorrow at 14:00
                   </p>
                 </div>
-              ))}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* 6. PRICING SECTION */}
-        <section id="pricing" className="border-b border-stone-200 bg-white py-20 sm:py-24">
-          <div className="mx-auto max-w-5xl px-5 sm:px-8">
+        {/* 4. FEATURES BENTO (INTERACTIVE PRODUCT DEMOS) */}
+        <section
+          id="features"
+          className="border-y border-border bg-secondary/45 px-5 py-20 sm:px-8 sm:py-28"
+        >
+          <div className="mx-auto max-w-6xl">
             <div className="mx-auto max-w-2xl text-center">
-              <p className="text-xs font-semibold tracking-[0.16em] text-amber-700 uppercase">
+              <p className="text-xs font-semibold tracking-[0.16em] text-accent uppercase">
+                Features
+              </p>
+              <h2 className="mt-3 font-display text-4xl leading-[1.02] tracking-tight text-foreground sm:text-5xl">
+                Everything you need to manage{' '}
+                <span className="italic">your barber bookings.</span>
+              </h2>
+              <p className="mt-4 text-base leading-7 text-muted-foreground">
+                Clean, focused tools built around how independent barbers work
+                — without bulky salon software getting in the way.
+              </p>
+            </div>
+
+            <div className="mt-14">
+              <FeatureBento />
+            </div>
+          </div>
+        </section>
+
+        {/* 5. PRICING */}
+        <section id="pricing" className="px-5 py-20 sm:px-8 sm:py-28">
+          <div className="mx-auto max-w-5xl">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-semibold tracking-[0.16em] text-accent uppercase">
                 Pricing
               </p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-stone-950 sm:text-4xl">
-                Start free. Upgrade when your chair fills up.
+              <h2 className="mt-3 font-display text-4xl leading-[1.02] tracking-tight text-foreground sm:text-5xl">
+                Start free. Go Pro when{' '}
+                <span className="italic">you&apos;re ready.</span>
               </h2>
-              <p className="mt-4 text-base leading-7 text-stone-600">
-                Start for free with no card required, and upgrade to Pro
-                whenever you want unlimited bookings, reminders and custom
-                branding.
+              <p className="mt-4 text-base leading-7 text-muted-foreground">
+                Set up your barber booking page without a card. Upgrade anytime
+                for unlimited bookings, reminders and custom branding.
               </p>
             </div>
 
-            <div className="mt-12 grid gap-6 md:grid-cols-2">
+            <div className="mx-auto mt-14 grid max-w-4xl gap-6 md:grid-cols-2">
               {/* Free Plan */}
-              <div className="flex min-w-0 flex-col rounded-3xl border border-stone-200 bg-stone-50/70 p-7 sm:p-8">
+              <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-border bg-background p-7">
                 <div>
-                  <span className="inline-flex rounded-full bg-stone-200/80 px-3 py-1 text-xs font-semibold text-stone-700">
-                    Free
-                  </span>
-                  <div className="mt-5 flex items-baseline gap-1">
-                    <span className="text-5xl font-semibold tracking-tight tabular-nums text-stone-950">
-                      £0
-                    </span>
-                    <span className="text-sm text-stone-500">/ month</span>
-                  </div>
-                  <p className="mt-3 text-sm leading-6 text-stone-600">
-                    Everything you need to move your bookings out of Instagram
-                    DMs and get online in 60 seconds.
+                  <h3 className="text-xl font-semibold text-foreground">Free</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Everything you need to stop taking bookings in DMs.
                   </p>
+                  <p className="mt-6 font-display text-5xl tabular-nums text-foreground">
+                    £0
+                    <span className="font-body text-sm text-muted-foreground">
+                      {' '}
+                      / month
+                    </span>
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    No card required
+                  </p>
+
+                  <ul className="mt-7 space-y-3 border-t border-border pt-6 text-sm text-foreground">
+                    {FREE_PLAN_ITEMS.map((item) => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <Check
+                          aria-hidden="true"
+                          className="mt-0.5 size-4 shrink-0 text-accent"
+                        />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
-                <ul className="mt-7 flex-1 space-y-3 border-t border-stone-200 pt-7 text-sm text-stone-700">
-                  {FREE_PLAN_ITEMS.map((item) => (
-                    <li key={item} className="flex items-start gap-2.5">
-                      <Check
-                        aria-hidden="true"
-                        className="mt-0.5 size-4 shrink-0 text-emerald-600"
-                      />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="mt-8">
-                  <Link
-                    href="/sign-up"
-                    className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-5 text-sm font-semibold text-stone-950 shadow-2xs transition hover:border-stone-400 hover:bg-stone-100"
-                  >
-                    Create your free booking page
-                    <ArrowRight aria-hidden="true" className="size-4" />
-                  </Link>
-                </div>
+                <Link
+                  href="/sign-up"
+                  className="mt-7 inline-flex h-11 w-full items-center justify-center rounded-full border border-border bg-background px-5 text-sm font-medium text-foreground transition hover:bg-secondary"
+                >
+                  Create your free booking page
+                </Link>
               </div>
 
               {/* Pro Plan */}
-              <div className="flex min-w-0 flex-col rounded-3xl border border-stone-800 bg-stone-950 p-7 text-white shadow-xl sm:p-8">
+              <div
+                className="relative flex min-w-0 flex-col justify-between rounded-2xl bg-primary p-7 text-primary-foreground ring-2 ring-accent"
+                style={{ boxShadow: 'var(--shadow-dashboard)' }}
+              >
+                <span className="absolute right-6 top-6 rounded-full bg-accent px-3 py-1 text-[11px] font-semibold text-accent-foreground">
+                  Popular
+                </span>
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex rounded-full bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-300">
-                      Pro
-                    </span>
-                    <span className="rounded-full bg-amber-400 px-3 py-1 text-[11px] font-semibold text-stone-950">
-                      For busy barbers
-                    </span>
-                  </div>
-                  <div className="mt-5 flex items-baseline gap-1">
-                    <span className="text-5xl font-semibold tracking-tight tabular-nums text-white">
-                      £9
-                    </span>
-                    <span className="text-sm text-stone-400">/ month</span>
-                  </div>
-                  <p className="mt-3 text-sm leading-6 text-stone-300">
-                    Unlimited bookings, automatic email reminders, custom
-                    branding and customer history for busy independent barbers.
+                  <h3 className="text-xl font-semibold text-primary-foreground">
+                    Pro
+                  </h3>
+                  <p className="mt-1 text-sm text-primary-foreground/65">
+                    Unlimited bookings, reminders, branding and client insights.
                   </p>
+                  <p className="mt-6 font-display text-5xl tabular-nums text-primary-foreground">
+                    £9
+                    <span className="font-body text-sm text-primary-foreground/60">
+                      {' '}
+                      / month
+                    </span>
+                  </p>
+                  <p className="mt-1 text-xs text-primary-foreground/60">
+                    Cancel whenever you want
+                  </p>
+
+                  <ul className="mt-7 space-y-3 border-t border-white/10 pt-6 text-sm text-primary-foreground/95">
+                    {PRO_PLAN_ITEMS.map((item) => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <Check
+                          aria-hidden="true"
+                          className="mt-0.5 size-4 shrink-0 text-accent"
+                        />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
-                <ul className="mt-7 flex-1 space-y-3 border-t border-stone-800 pt-7 text-sm text-stone-200">
-                  {PRO_PLAN_ITEMS.map((item) => (
-                    <li key={item} className="flex items-start gap-2.5">
-                      <Check
-                        aria-hidden="true"
-                        className="mt-0.5 size-4 shrink-0 text-amber-400"
-                      />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="mt-8">
-                  <ProPricingCta />
-                </div>
+                <ProPricingCta />
               </div>
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-stone-500">
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck aria-hidden="true" className="size-4 text-stone-700" />
-                Pro subscriptions billed securely via Stripe
-              </span>
-              <span>No long-term contracts</span>
-              <span>Cancel Pro anytime</span>
-            </div>
+            <p className="mt-6 text-center text-xs text-muted-foreground">
+              Slotly organises your appointments — customers pay you the same
+              way they do today. Pro subscriptions are billed monthly via
+              Stripe.
+            </p>
           </div>
         </section>
 
-        {/* 7. FAQ SECTION */}
-        <section id="faq" className="bg-stone-50 py-20 sm:py-24">
-          <div className="mx-auto max-w-3xl px-5 sm:px-8">
+        {/* 6. FAQ */}
+        <section
+          id="faq"
+          className="border-t border-border bg-secondary/45 px-5 py-20 sm:px-8 sm:py-28"
+        >
+          <div className="mx-auto max-w-3xl">
             <div className="text-center">
-              <p className="text-xs font-semibold tracking-[0.16em] text-amber-700 uppercase">
+              <p className="text-xs font-semibold tracking-[0.16em] text-accent uppercase">
                 FAQ
               </p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-stone-950 sm:text-4xl">
-                Questions barbers ask
+              <h2 className="mt-3 font-display text-4xl leading-[1.02] tracking-tight text-foreground sm:text-5xl">
+                Questions, <span className="italic">answered.</span>
               </h2>
-              <p className="mt-3 text-base text-stone-600">
-                Everything you need to know about moving your appointments onto
-                Slotly.
+              <p className="mt-4 text-base text-muted-foreground">
+                The practical details before sharing your booking link.
               </p>
             </div>
 
-            <div className="mt-10">
+            <div className="mt-12">
               <FaqSection />
             </div>
           </div>
         </section>
 
-        {/* 8. FINAL CTA SECTION */}
-        <section className="bg-stone-950 py-20 text-white sm:py-24">
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <div className="overflow-hidden rounded-[2rem] border border-stone-800 bg-stone-900">
-              <div className="grid lg:grid-cols-[1.1fr_0.9fr]">
-                <div className="flex min-w-0 flex-col justify-center p-8 sm:p-12 lg:p-14">
-                  <p className="text-xs font-semibold tracking-[0.16em] text-amber-400 uppercase">
-                    Get started in 60 seconds
-                  </p>
-                  <h2 className="mt-4 text-3xl font-semibold leading-[1.1] tracking-[-0.03em] text-white sm:text-4xl">
-                    Ready to spend less time replying and more time cutting?
-                  </h2>
-                  <p className="mt-4 max-w-lg text-base leading-7 text-stone-300">
-                    Create your booking page, share your link and let customers
-                    book their next haircut online.
-                  </p>
-
-                  <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <Link
-                      href="/sign-up"
-                      className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-amber-400 px-6 text-sm font-semibold text-stone-950 transition hover:bg-amber-300"
-                    >
-                      Create your free booking page
-                      <ArrowRight aria-hidden="true" className="size-4" />
-                    </Link>
-                  </div>
-
-                  <p className="mt-5 text-xs text-stone-400">
-                    Free to get started · No card required · Ready in 60 seconds
-                  </p>
-                </div>
-
-                <div className="relative min-h-72 lg:min-h-full">
-                  <Image
-                    src={barberCraftPhoto}
-                    alt="Independent barber finishing a clean skin fade in a modern studio"
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 45vw"
-                    className="object-cover object-center"
-                    placeholder="blur"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-stone-950/75 via-stone-950/15 to-transparent lg:bg-gradient-to-r lg:from-stone-900/50 lg:via-transparent lg:to-transparent"
-                  />
-                  <div className="absolute inset-x-4 bottom-4 rounded-2xl border border-white/15 bg-stone-950/85 p-3.5 backdrop-blur-md sm:inset-x-6 sm:bottom-6">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className="grid size-8 place-items-center rounded-lg bg-amber-400/15 text-amber-400">
-                          <CalendarCheck2 aria-hidden="true" className="size-4" />
-                        </span>
-                        <div>
-                          <p className="text-xs font-semibold text-white">
-                            Booked while you&apos;re cutting
-                          </p>
-                          <p className="text-[11px] text-stone-300">
-                            Skin Fade (£20) · Confirmed via your bio link
-                          </p>
-                        </div>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
-                        Confirmed
-                      </span>
-                    </div>
-                  </div>
-                </div>
+        {/* 7. FINAL CTA */}
+        <section className="px-5 py-12 sm:px-8 sm:py-16">
+          <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-primary px-6 py-16 text-center text-primary-foreground sm:px-12 sm:py-24">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,hsl(var(--accent)/0.2),transparent_48%)]"
+            />
+            <div className="relative mx-auto max-w-2xl">
+              <p className="text-xs font-semibold tracking-[0.16em] text-primary-foreground/60 uppercase">
+                Ready in 60 seconds
+              </p>
+              <h2 className="mt-4 font-display text-4xl leading-[1.02] tracking-tight sm:text-5xl lg:text-6xl">
+                Ready to spend less time replying and{' '}
+                <span className="italic">more time cutting?</span>
+              </h2>
+              <p className="mx-auto mt-5 max-w-lg text-base leading-7 text-primary-foreground/70">
+                Create your booking page, share your link and let customers book
+                their next haircut online.
+              </p>
+              <div className="mt-8 flex justify-center">
+                <Link
+                  href="/sign-up"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-background px-6 text-sm font-medium text-foreground transition hover:opacity-90"
+                >
+                  Create your free booking page
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
               </div>
+              <p className="mt-4 text-xs text-primary-foreground/55">
+                Free to get started · No card required
+              </p>
             </div>
           </div>
         </section>
       </main>
 
       {/* FOOTER */}
-      <footer className="border-t border-stone-800 bg-stone-950 text-stone-400">
-        <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-12 sm:px-8 md:flex-row md:items-center md:justify-between">
-          <div>
-            <Link
-              href="/"
-              className="text-xl font-bold tracking-tight text-white"
-            >
-              Slot<span className="text-amber-400">ly</span>
-            </Link>
-            <p className="mt-2 max-w-xs text-sm text-stone-400">
-              Online booking pages built for independent barbers.
-            </p>
-          </div>
+      <footer className="px-5 py-10 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 border-t border-border pt-8 sm:flex-row">
+          <Link
+            href="/"
+            className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground"
+          >
+            <span className="grid size-6 place-items-center rounded-md bg-primary font-display text-sm text-primary-foreground">
+              S
+            </span>
+            <span>Slotly</span>
+          </Link>
 
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <a href="#how-it-works" className="transition hover:text-white">
+          <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground">
+            <a href="#how-it-works" className="transition hover:text-foreground">
               How it works
             </a>
-            <a href="#preview" className="transition hover:text-white">
-              Preview
-            </a>
-            <a href="#features" className="transition hover:text-white">
+            <a href="#features" className="transition hover:text-foreground">
               Features
             </a>
-            <a href="#pricing" className="transition hover:text-white">
+            <a href="#pricing" className="transition hover:text-foreground">
               Pricing
             </a>
-            <a href="#faq" className="transition hover:text-white">
+            <a href="#faq" className="transition hover:text-foreground">
               FAQ
             </a>
-            <Link href="/sign-in" className="transition hover:text-white">
-              Sign in
+            <Link href="/sign-in" className="transition hover:text-foreground">
+              Log in
             </Link>
-            <Link
-              href="/sign-up"
-              className="font-medium text-amber-400 transition hover:text-amber-300"
-            >
-              Start free
+            <Link href="/privacy" className="transition hover:text-foreground">
+              Privacy
+            </Link>
+            <Link href="/cookies" className="transition hover:text-foreground">
+              Cookies
+            </Link>
+            <Link href="/terms" className="transition hover:text-foreground">
+              Terms
             </Link>
           </div>
-        </div>
 
-        <div className="border-t border-stone-900">
-          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-5 py-5 text-xs text-stone-500 sm:flex-row sm:items-center sm:px-8">
-            <p>© {new Date().getFullYear()} Slotly. All rights reserved.</p>
-            <p>Made for independent barbers across the UK.</p>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            © {new Date().getFullYear()} Slotly
+          </p>
         </div>
       </footer>
+
+      <CookieNotice />
     </div>
   )
 }
