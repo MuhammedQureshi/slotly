@@ -190,7 +190,7 @@ export default function BookingSheet({ booking, onClose }: Props) {
                   />
                   <div className="min-w-0">
                     <dt className="text-xs font-medium text-slate-500">Email</dt>
-                    <dd className="mt-1 break-words text-slate-800">
+                    <dd className="mt-1 wrap-break-word text-slate-800">
                       <a
                         href={`mailto:${booking.customer_email}`}
                         className="hover:text-slate-950 hover:underline"

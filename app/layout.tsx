@@ -14,8 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Slotly",
-  description: "Online booking software built for barbers.",
+  title: "Slotly — Online booking pages for independent barbers",
+  description:
+    "Stop taking bookings through Instagram DMs. Give your barber business its own online booking page so customers pick their haircut and book themselves 24/7.",
 };
 
 export default function RootLayout({
