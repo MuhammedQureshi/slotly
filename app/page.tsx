@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-<<<<<<< HEAD
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -815,17 +814,4 @@ export default function Home() {
       </footer>
     </div>
   )
-=======
-
-import { LandingHero } from './LandingHero'
-
-export const metadata: Metadata = {
-  title: 'Slotly | Your booking page, ready in 60 seconds',
-  description:
-    'Create a booking page, share your link and let customers book available appointments online.',
-}
-
-export default function Home() {
-  return <LandingHero />
->>>>>>> 29643a7d7c4ab2d413856b508d6ab95b8218d243
 }
