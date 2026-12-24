@@ -35,6 +35,11 @@ const FAQS = [
       'Yes. Every confirmation email includes a cancellation link that automatically reopens the slot in your diary.',
   },
   {
+    question: 'Does Slotly handle payments or deposits?',
+    answer:
+      'No. Slotly handles appointment bookings only. Payments, deposits and refunds are arranged directly between you and your customer.',
+  },
+  {
     question: 'Is there a free plan?',
     answer:
       'Yes — £0/month with no card required, including up to 30 bookings per month, your booking page, confirmations and cancellation links.',
