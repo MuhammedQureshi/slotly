@@ -96,9 +96,8 @@ export function FeatureBento() {
                 Pro
               </span>
             </div>
-            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-              Match your booking page to your barber brand. Pick an accent
-              colour below to preview how your page updates.
+            <p className="mt-1 text-sm text-muted-foreground">
+              Match your page to your barber brand. Try a colour below.
             </p>
           </div>
 
@@ -202,10 +201,9 @@ export function FeatureBento() {
                 Free + Pro
               </span>
             </div>
-            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-              Every booking triggers instant confirmations for you and your
-              client, automatic email reminders on Pro, and a secure cancel link
-              that reopens freed slots.
+            <p className="mt-1 text-sm text-muted-foreground">
+              Instant confirmations, automatic reminders (Pro) and self-serve
+              cancellations.
             </p>
           </div>
 
@@ -304,8 +302,8 @@ export function FeatureBento() {
                 </button>
               </div>
             </div>
-            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-              Set your own cuts, appointment durations, prices and working days.
+            <p className="mt-1 text-sm text-muted-foreground">
+              Your cuts, durations, prices and weekly hours.
             </p>
           </div>
 
@@ -364,9 +362,8 @@ export function FeatureBento() {
                 Pro
               </span>
             </div>
-            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-              See past visits and keep private notes so you remember every
-              regular&apos;s cut.
+            <p className="mt-1 text-sm text-muted-foreground">
+              Past visits and private haircut notes for regulars.
             </p>
           </div>
 
@@ -407,9 +404,8 @@ export function FeatureBento() {
                 Pro
               </span>
             </div>
-            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-              Track bookings, completions, cancellations and estimated service
-              value by date range.
+            <p className="mt-1 text-sm text-muted-foreground">
+              Track bookings, cancellations and estimated service value.
             </p>
           </div>
 

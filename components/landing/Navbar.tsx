@@ -27,7 +27,7 @@ export function Navbar() {
           href="/"
           className="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground transition hover:opacity-80"
         >
-          <span className="grid size-6 place-items-center rounded-md bg-primary font-display text-sm text-primary-foreground">
+          <span className="grid size-6 place-items-center rounded-md bg-primary font-display text-xs font-bold text-primary-foreground">
             S
           </span>
           <span>Slotly</span>
