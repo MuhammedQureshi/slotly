@@ -62,7 +62,7 @@ const audiences = [
 ]
 
 const freeFeatures = [
-  'Up to 100 bookings each month', 'Personal booking page',
+  'Up to 30 bookings each month', 'Personal booking page',
   'Services, prices and availability', 'Customer and owner confirmations',
   'Customer cancellation links',
 ]
@@ -76,7 +76,7 @@ const proFeatures = [
 const faqs = [
   ['Do customers need an account?', 'No. They open your link, choose a service and time, then enter their details to confirm.'],
   ['Can I offer more than one service?', 'Yes. Add services with different prices and appointment lengths, then edit them whenever you need to.'],
-  ['What is included in the free plan?', 'Your booking page, services, availability and email confirmations for up to 100 bookings each month.'],
+  ['What is included in the free plan?', 'Your booking page, services, availability and email confirmations for up to 30 bookings each month.'],
   ['Can customers cancel a booking?', 'Yes. Every confirmation email includes a secure cancellation link, and the cancelled time becomes available again.'],
   ['Does Slotly take customer payments?', 'Not currently. Slotly organises the appointment; customers pay you in the same way they do today.'],
 ]
@@ -172,7 +172,7 @@ export function LandingHero() {
           <Button nativeButton={false} render={<Link href="/sign-up" />} className="h-10 rounded-full px-5">Get started free</Button>
         </nav>
         <div className="relative z-10 flex flex-1 flex-col items-center px-4 pt-8 sm:px-6 sm:pt-10">
-          <motion.div {...fadeUp(10, 0.5)} className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-4 py-1.5 text-sm text-muted-foreground shadow-sm"><Sparkles className="size-3.5 text-accent" /> 100 bookings free every month</motion.div>
+          <motion.div {...fadeUp(10, 0.5)} className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-4 py-1.5 text-sm text-muted-foreground shadow-sm"><Sparkles className="size-3.5 text-accent" /> 30 bookings free every month</motion.div>
           <motion.h1 {...fadeUp(16, 0.6, 0.1)} className="max-w-2xl text-center font-display text-5xl leading-[0.95] tracking-tight md:text-6xl lg:text-[5rem]">Your <span className="italic">booking page.</span><br />Ready in 60 seconds.</motion.h1>
           <motion.p {...fadeUp(16, 0.6, 0.2)} className="mt-4 max-w-[650px] text-center text-base leading-relaxed text-muted-foreground md:text-lg">Share one simple link, let customers choose an available time, and keep your day organised without the back-and-forth.</motion.p>
           <motion.div {...fadeUp(16, 0.6, 0.3)} className="mt-5 flex items-center gap-3"><Button nativeButton={false} render={<Link href="/sign-up" />} className="h-11 rounded-full px-6">Get started free</Button><Button nativeButton={false} render={<a href="#how-it-works" aria-label="See how Slotly works" />} variant="ghost" size="icon-lg" className="size-11 rounded-full border-0 bg-background shadow-[0_2px_12px_rgba(0,0,0,0.08)]"><Play className="size-4 fill-foreground" /></Button></motion.div>

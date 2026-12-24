@@ -46,7 +46,7 @@ const PAIN_POINTS = [
 ] as const
 
 const FREE_PLAN_ITEMS = [
-  'Up to 100 bookings per month',
+  'Up to 30 bookings per month',
   'Personal booking page',
   'Services, prices and availability',
   'Customer and owner confirmations',

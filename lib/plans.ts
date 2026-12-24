@@ -1,6 +1,6 @@
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz'
 
-export const FREE_MONTHLY_BOOKING_LIMIT = 100
+export const FREE_MONTHLY_BOOKING_LIMIT = 30
 export const BOOKING_PAGE_LIMIT = 1
 export const PRO_MONTHLY_PRICE_GBP = 9
 

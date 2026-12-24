@@ -37,7 +37,7 @@ const FAQS = [
   {
     question: 'Is there a free plan?',
     answer:
-      'Yes — £0/month with no card required, including up to 100 bookings per month, your booking page, confirmations and cancellation links.',
+      'Yes — £0/month with no card required, including up to 30 bookings per month, your booking page, confirmations and cancellation links.',
   },
   {
     question: 'Can I cancel Pro whenever I want?',

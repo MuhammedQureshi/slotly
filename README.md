@@ -112,7 +112,7 @@ proxy.ts                Clerk middleware (public routes, auth, onboarding gate)
 - Timezone-aware slot picker (working hours, breaks, buffers, blocked dates)
 - Confirmation email to customer + notification to owner
 - Cancel / reschedule via secure token link
-- Free plan: 100 bookings/month, one page
+- Free plan: 30 bookings/month, one page
 
 **Owner app**
 - Onboarding wizard: create booking page + default availability
